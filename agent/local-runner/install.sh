@@ -24,6 +24,10 @@ fi
 mkdir -p "$APP" "$AGENTS" "$LOGS"
 cp "$HERE/run-triage.sh" "$RUNNER"
 cp "$HERE/../skills/gtd-triage/SKILL.md" "$APP/SKILL.md"
+cp "$HERE/../skills/gtd-triage/bluedot-transcript.jq" "$APP/bluedot-transcript.jq"
+cp "$HERE/../skills/gtd-triage/bluedot-summary.jq" "$APP/bluedot-summary.jq"
+cp "$HERE/../skills/gtd-triage/bluedot-read.sh" "$APP/bluedot-read.sh"
+chmod +x "$APP/bluedot-read.sh"
 chmod +x "$RUNNER"
 
 write_plist() { # label, mode, calendar-entries-xml

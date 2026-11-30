@@ -43,6 +43,17 @@ else
   MODE=morning
 fi
 
+# Without time24 the skill can do nothing, and the run would only report that.
+# Check it first: on failure, alert the user and exit non-zero so a failed
+# morning run is retried by the next hourly run.
+MCP_STATUS="$("$CLAUDE" mcp get time24 2>&1)"
+if ! printf '%s' "$MCP_STATUS" | grep -q 'Connected'; then
+  REASON="$(printf '%s' "$MCP_STATUS" | sed -n 's/^ *Status: *//p' | head -1)"
+  log "skip: time24 not connected (${REASON:-unknown}); mode=$MODE"
+  /usr/bin/osascript -e "display notification \"Run /mcp in Claude Code and sign in to time24 (${REASON:-not connected}).\" with title \"Time24 agent: $MODE run skipped\" sound name \"Basso\"" >/dev/null 2>&1 || true
+  exit 2
+fi
+
 NOW="$(date '+%A %F %H:%M %Z') (unix $(date +%s); today started at unix $(date -j -f '%F %T' "$TODAY 00:00:00" +%s))"
 PROMPT="Scheduled run of the gtd-triage skill in **$MODE** mode. Local time: $NOW.
 First read the skill at $SKILL and follow it exactly for this mode.
@@ -55,6 +66,8 @@ Finish with the run summary."
 
 ALLOWED=(
   "Read($SKILL_DIR/**)"
+  # Only the skill's Bluedot reader: it accepts saved tool-result files only and prints meeting fields.
+  "Bash($SKILL_DIR/bluedot-read.sh:*)"
   "mcp__time24"
   "mcp__claude_ai_Gmail__search_threads"
   "mcp__claude_ai_Gmail__get_thread"

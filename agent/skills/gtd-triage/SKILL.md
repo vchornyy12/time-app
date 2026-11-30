@@ -82,7 +82,9 @@ Cap a run at 50 captures; leave the rest for the next run (do not move the curso
 ### Gmail — cursor: ISO timestamp of the newest processed message
 - `source_ref` is the Gmail **message** ID (not the thread ID), so new replies in a known thread are analysed.
 - Use snippets only to drop obvious noise; open every remaining message (or its thread) before deciding.
-- Search `in:inbox after:<unix seconds> -category:promotions -category:social` **and** `in:sent after:<unix seconds>`. Sent mail is closure evidence and holds the user's own promises.
+- The Gmail connector accepts only whole dates: `after:` takes `YYYY/MM/DD` (midnight, inclusive) and ignores unix seconds (it returns nothing). Search from the **day before** the cursor's date, so time-zone edges are covered: `in:inbox after:<YYYY/MM/DD> -category:promotions -category:social` **and** `in:sent after:<YYYY/MM/DD>`. Sent mail is closure evidence and holds the user's own promises.
+- Use `pageSize: 50` and follow `nextPageToken` until there is none; never stop at the first page. Then drop messages dated at or before the cursor; `filter_unprocessed` removes the ones already handled.
+- An empty result (`{}`) for a window of a working day or longer is suspicious: retry once with `newer_than:<N>d`, and if it is still empty, say so in the run summary and do not move the cursor.
 - Read only messages inside the window; ignore quoted history below `On … wrote:` / `… пише:`.
 - Noise, skip without reading: Jira/Confluence notifications, calendar invites/RSVPs/cancellations, Drive share notices, bounces (mailer-daemon), security alerts, marketing, Gemini/Bluedot/Meet meeting-notes emails (meetings come from the meetings source).
 - But use sent calendar cancellations and Drive share notices as **closure evidence** ("cancel the sync" is closed by a sent `Canceled event:`; "give access" is closed by a sent share).
@@ -90,8 +92,19 @@ Cap a run at 50 captures; leave the rest for the next run (do not move the curso
 
 ### Bluedot — cursor: ISO start time of the newest processed meeting
 - `source_ref` is the meeting ID. Bluedot uploads a recording some minutes after a meeting ends; a meeting is processed once, as a whole.
-- Use the Bluedot summary first, then confirm owner, wording and deadline in the transcript around the timestamp.
-- Skip meetings the user did not attend (their name is not among the transcript speakers). HR interviews the user attended are processed like any other meeting.
+- **Summary first.** Decide from the Bluedot summary, the meeting fields and the speaker list. Open the transcript only when you have a reason to doubt the summary.
+- **Read the whole transcript** when any of these holds, and say which one in the run summary:
+  - the owner of an action is unclear (the summary says "we", "team", or names nobody);
+  - the summary contradicts another source (an email, a chat message, an earlier meeting) or the user's tasks;
+  - the summary lists no actions or decisions, but the meeting is 20+ minutes and the user spoke in it or it is shared with them;
+  - it is a client meeting (participants outside the company, or a client project in the title).
+  Otherwise, to check a single item's wording or deadline, read only a short slice around its timestamp (e.g. 2 minutes before to 3 minutes after).
+- **Reading.** For a short meeting `get_meeting` returns everything inline: use the summary and the speaker tags, and look at the transcript only under the rules above. A meeting over ~20 minutes is too large to return inline, and the tool result names a saved file. Read that file only with the skill's reader script (`<skill dir>` is the absolute directory of this file; no `jq`, pipes or other shell commands — they are denied):
+  - summary, duration, speakers (with words spoken), recorder and who it is shared with: `<skill dir>/bluedot-read.sh summary <file>`
+  - transcript, compacted to speaker turns, for a time range in seconds: `<skill dir>/bluedot-read.sh transcript <file> <from> <to>`. For the whole meeting read 20-minute slices (`0 1200`, `1200 2400`, …) until a slice is empty, and read every slice before deciding.
+  Do not skip a meeting because it is large.
+- **Attendance.** Bluedot does not record silent listeners. Process a meeting when the user recorded it (`uploadedBy`), is in `meetingParticipants`, spoke (speaker list), or the recording is shared with them (`sharedWith`); the user's email is the Gmail account's address. Skip it only when none of these holds. HR interviews the user attended are processed like any other meeting.
+- **Meetings where the user did not speak.** Capture only actions addressed to the user by name or role (e.g. "Володимир", "PM-и", "усі присутні", "кожен заповніть"), and deadlines that apply to everyone present. Not tasks other people took for themselves, unless the user delegated them. Use confidence ≤ 0.6 and add "listened only" to notes.
 - Transcript quality: English meetings are reliable. Internal Ukrainian/Russian meetings often come out as garbled mixed-language text; when the transcript is mostly unreadable, capture only items the summary states explicitly, with confidence ≤ 0.4, and say "noisy transcript" in notes.
 - Diarization breaks after someone leaves a call; decide the owner from who is addressed by name, not only from the speaker tag.
 - `source_url`: `https://app.bluedothq.com/preview/<id>?timestamp=<seconds>`.
