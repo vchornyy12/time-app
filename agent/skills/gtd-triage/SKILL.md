@@ -1,6 +1,6 @@
 ---
 name: gtd-triage
-description: Personal GTD assistant for a project manager. Collects action items from Gmail, Bluedot meetings and Google Chat into the Time24 Inbox every hour, proposes follow-ups and closures for delegated work, executes approved Jira actions, and sends a morning digest and weekly review to Google Chat. Use for "triage my inbox", "capture action items", "what am I waiting for", "morning digest", "weekly review", or a scheduled run. Requires the Time24 connector.
+description: Personal GTD assistant for a project manager. Collects action items from Gmail, Bluedot meetings, Google Chat and Jira into the Time24 Inbox every hour, proposes follow-ups and closures for delegated work, executes approved Jira actions, and sends a morning digest and weekly review to Google Chat. Use for "triage my inbox", "capture action items", "what am I waiting for", "morning digest", "weekly review", or a scheduled run. Requires the Time24 connector.
 ---
 
 # GTD triage (PM edition)
@@ -23,7 +23,7 @@ the first run of a working day (08:00 Europe/Warsaw) is **morning**; the Friday 
 ### capture (every hour, 08:00–17:00 Europe/Warsaw, working days)
 
 1. `get_agent_profile` — follow its instructions; never read muted conversations.
-2. For each source (Gmail, Bluedot, Google Chat): `get_source_cursor(source)`.
+2. For each source (Gmail, Bluedot, Google Chat, Jira): `get_source_cursor(source)`.
    First run (null): look back 1 working day.
 3. Fetch items newer than the cursor (see Sources). Collect their IDs and call
    `filter_unprocessed(source, ids)`. **Analyse only the IDs it returns** — everything
@@ -46,7 +46,7 @@ the first run of a working day (08:00 Europe/Warsaw) is **morning**; the Friday 
 11. End with the run summary.
 
 **Work in batches, oldest first.** Never pull a whole window at once: Chat in pages
-(`has_more`), Gmail ~20 messages at a time, Bluedot one meeting at a time. Read each item
+(`has_more`), Gmail ~20 messages at a time, Bluedot one meeting at a time, Jira 20 issues a page. Read each item
 properly (full email body, meeting summary and transcript) — never decide from search
 snippets alone. Do the reading yourself rather than delegating to subagents: they lose the
 cross-source context needed for closure. When the run gets long, stop after a completed
@@ -108,6 +108,21 @@ Cap a run at 50 captures; leave the rest for the next run (do not move the curso
 - Transcript quality: English meetings are reliable. Internal Ukrainian/Russian meetings often come out as garbled mixed-language text; when the transcript is mostly unreadable, capture only items the summary states explicitly, with confidence ≤ 0.4, and say "noisy transcript" in notes.
 - Diarization breaks after someone leaves a call; decide the owner from who is addressed by name, not only from the speaker tag.
 - `source_url`: `https://app.bluedothq.com/preview/<id>?timestamp=<seconds>`.
+
+### Jira — cursor: ISO timestamp of the newest processed comment or assignment
+- Atlassian connector: `getAccessibleAtlassianResources` once for the `cloudId`, `atlassianUserInfo` for the user's `accountId`.
+- Find issues with `searchJiraIssuesUsingJql`, `fields: ["summary","status","assignee","reporter","duedate","updated","comment"]`, `maxResults: 20` (comments make pages large; a page saved to a file means the page was too big, so repeat it with 10), following `nextPageToken` until `isLast`. JQL dates are whole days in the user's Jira time zone, so search from the **day before** the cursor's date:
+  - `(assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser()) AND updated >= "<YYYY-MM-DD>" ORDER BY updated ASC`
+  - `assignee = currentUser() AND statusCategory != Done AND (created >= "<YYYY-MM-DD>" OR assignee CHANGED AFTER "<YYYY-MM-DD>")` — newly assigned to the user.
+  If an issue has more comments than were returned, read the rest with `listJiraIssueComments`.
+- Units and `source_ref`: each comment newer than the cursor is `<KEY>#comment-<comment id>`; a new assignment to the user is `<KEY>#assigned`. Pass these to `filter_unprocessed`; analyse only what comes back. `source_url`: `https://<site>/browse/<KEY>?focusedCommentId=<comment id>` (or the issue URL).
+- **Capture:**
+  - a new issue assigned to the user that is not already in their lists → `next_action`, due = the issue's due date;
+  - a comment by someone else that mentions the user (an @mention of their accountId or their name) or that asks the reporter/assignee (the user) a question, for a review, a decision or information → `next_action`;
+  - a comment where someone promises the user something with a date → `waiting_for` that person.
+- **Closure evidence, not captures:** the user's own comments (they close what they answer), and status changes. An issue delegated to someone (a Waiting For task with that key or topic) moving to a Done category → `propose_task_update(kind="close")` with the status as evidence.
+- **Skip:** field and status updates made by automations or sync bots (e.g. presale or CRM sync), the user's own changes, comments by bots, and issues in projects whose key or name is in the profile's muted list. Jira notification emails in Gmail stay noise: Jira itself is the source.
+- Prefix titles with the project from the profile when the Jira key is listed there; otherwise use the Jira key, e.g. `[WAT]`.
 
 ### Google Chat — cursor: one ISO timestamp for all spaces
 - Read with the Time24 tool `chat_messages_since(since=<cursor>)`. It already leaves out muted

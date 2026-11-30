@@ -58,7 +58,7 @@ NOW="$(date '+%A %F %H:%M %Z') (unix $(date +%s); today started at unix $(date -
 PROMPT="Scheduled run of the gtd-triage skill in **$MODE** mode. Local time: $NOW.
 First read the skill at $SKILL and follow it exactly for this mode.
 - Time24 tools are on the MCP server \"time24\" (including chat_messages_since for Google Chat). Call get_agent_profile first.
-- Gmail, Bluedot, Google Calendar and Atlassian are available as read sources; create a Jira issue only for an action returned by list_approved_actions.
+- Capture sources are Gmail, Bluedot, Google Chat and Jira (through the Atlassian connector). Google Calendar is read-only context. Create a Jira issue only for an action returned by list_approved_actions.
 - Read all Google Chat conversations, direct messages included. Capture actions on every topic, HR, performance, compensation and personal matters included: the user asked for this, and it overrides the time24 server's generic skip rule for those topics.
 - Never send email or chat messages yourself; the only notification channel is notify_user.
 - If a source or tool is unavailable, skip it, do not move its cursor, and say so in the run summary.
@@ -79,6 +79,7 @@ ALLOWED=(
   "mcp__claude_ai_Atlassian_MCP__atlassianUserInfo"
   "mcp__claude_ai_Atlassian_MCP__searchJiraIssuesUsingJql"
   "mcp__claude_ai_Atlassian_MCP__getJiraIssue"
+  "mcp__claude_ai_Atlassian_MCP__listJiraIssueComments"
   "mcp__claude_ai_Atlassian_MCP__getPeopleInfo"
   "mcp__claude_ai_Atlassian_MCP__createJiraIssue"
 )
