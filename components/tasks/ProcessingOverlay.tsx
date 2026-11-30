@@ -6,6 +6,7 @@ import { X, Loader2, ChevronLeft } from 'lucide-react'
 import { useFocusTrap } from '@/lib/hooks/useFocusTrap'
 import { ContextPicker } from '@/components/ui/ContextPicker'
 import { RepeatPicker } from '@/components/ui/RepeatPicker'
+import { DateTimePicker } from '@/components/ui/DateTimePicker'
 import { cn } from '@/lib/utils/cn'
 import type { Task, RecurrenceRule } from '@/lib/types'
 import {
@@ -293,14 +294,7 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
             hint="Pick a date and time — it will appear in your Calendar view"
           >
             <div className="flex flex-col gap-3">
-              <input
-                type="datetime-local"
-                value={scheduledAt}
-                onChange={(e) => setScheduledAt(e.target.value)}
-                className="glass-input"
-                autoFocus
-                disabled={isPending}
-              />
+              <DateTimePicker value={scheduledAt} onChange={setScheduledAt} disabled={isPending} />
               <RepeatPicker value={calendarRecurrence} onChange={setCalendarRecurrence} disabled={isPending} />
               <ActionButton
                 onClick={() => finish(() => processToCalendar(task.id, new Date(scheduledAt).toISOString(), calendarRecurrence))}
@@ -436,7 +430,7 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
       {/* Panel */}
       <div
         ref={panelRef}
-        className="relative glass-card w-full max-w-md overflow-hidden animate-slide-up"
+        className="relative glass-card w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto animate-slide-up"
         role="dialog"
         aria-modal="true"
         aria-labelledby="processing-dialog-title"

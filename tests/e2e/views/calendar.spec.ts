@@ -1,13 +1,5 @@
 import { test, expect } from '../fixtures'
 
-/** datetime-local value two days from now at 10:00 local time */
-function inTwoDays(): string {
-  const d = new Date()
-  d.setDate(d.getDate() + 2)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T10:00`
-}
-
 test.describe('Calendar', () => {
   test('processing an item into Calendar lists it there without crashing', async ({ page, captureTask }) => {
     const task = await captureTask(`E2E — calendar ${Date.now()}`)
@@ -19,7 +11,8 @@ test.describe('Calendar', () => {
     await dialog.getByRole('button', { name: 'No — keep processing' }).click()    // not 2-min
     await dialog.getByRole('button', { name: 'Yes' }).click()                     // mine
     await dialog.getByRole('button', { name: /Yes — pick a date or time/ }).click()
-    await dialog.locator('input[type="datetime-local"]').fill(inTwoDays())
+    await dialog.getByRole('button', { name: 'Tomorrow' }).click()
+    await dialog.getByLabel('Time').fill('10:00')
     await dialog.getByRole('button', { name: 'Add to Calendar →' }).click()
     await expect(dialog).not.toBeVisible({ timeout: 15_000 })
 

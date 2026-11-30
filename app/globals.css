@@ -482,4 +482,9 @@ a:focus-visible,
     filter: var(--calendar-icon-invert);
     cursor: pointer;
   }
+
+  /* Inline DateTimePicker: hide the native time popup so it can't overlap the dialog */
+  input[type="time"].no-picker-indicator::-webkit-calendar-picker-indicator {
+    display: none;
+  }
 }
