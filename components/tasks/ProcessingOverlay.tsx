@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useTransition, useRef, useEffect } from 'react'
+import { useState, useTransition, useRef, useEffect, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { X, Loader2, ChevronLeft } from 'lucide-react'
+import { Trash, Notepad, Calendar, Lightning, BookmarkSimple } from '@phosphor-icons/react'
 import { useFocusTrap } from '@/lib/hooks/useFocusTrap'
 import { ContextPicker } from '@/components/ui/ContextPicker'
 import { RepeatPicker } from '@/components/ui/RepeatPicker'
@@ -71,18 +72,20 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
   const [nextActionRecurrence, setNextActionRecurrence] = useState<RecurrenceRule | null>(null)
   const [error, setError] = useState<string | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const fieldId = useId()
 
   // Trap focus inside the dialog; restores on close/unmount
   useFocusTrap(panelRef, true)
 
-  // When the step changes, shift focus to the first interactive element in the new step
+  // When the step changes, focus the step's own first control (a text field if it has one),
+  // never the header's Close button — Enter there would dismiss the dialog
   useEffect(() => {
-    const panel = panelRef.current
-    if (!panel) return
-    const first = panel.querySelector<HTMLElement>(
-      'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    )
-    first?.focus()
+    const content = panelRef.current?.querySelector('[data-step-content]')
+    if (!content) return
+    const target =
+      content.querySelector<HTMLElement>('input[type="text"]:not([disabled]), textarea:not([disabled])') ??
+      content.querySelector<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled])')
+    target?.focus()
   }, [step])
 
   // Keyboard shortcut: Escape to close, Backspace or Alt+← to go back
@@ -170,13 +173,13 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
                 onClick={() => finish(() => processToTrash(task.id))}
                 disabled={isPending}
                 variant="danger"
-                icon="🗑️"
+                icon={<Trash size={18} weight="regular" aria-hidden="true" />}
                 label="Trash"
               />
               <ChoiceButton
                 onClick={() => finish(() => processToNotes(task.id))}
                 disabled={isPending}
-                icon="📝"
+                icon={<Notepad size={18} weight="regular" aria-hidden="true" />}
                 label="Notes"
               />
             </div>
@@ -192,7 +195,7 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
             <YesNo
               onYes={() => finish(() => processAsDone(task.id))}
               onNo={() => advance('step3')}
-              yesLabel="Yes — do it now ✓"
+              yesLabel="Yes — do it now"
               noLabel="No — keep processing"
               disabled={isPending}
             />
@@ -221,7 +224,10 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
             hint="Capture who needs to act, or what needs to happen"
           >
             <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1">
+              <label htmlFor={`${fieldId}-wf-who`} className="text-xs" style={{ color: 'var(--text-muted)' }}>Waiting on</label>
               <input
+                id={`${fieldId}-wf-who`}
                 type="text"
                 placeholder="Person, company, or event"
                 value={delegatedTo}
@@ -235,9 +241,11 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
                 autoFocus
                 disabled={isPending}
               />
+              </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Expected by (optional)</label>
+                <label htmlFor={`${fieldId}-wf-due`} className="text-xs" style={{ color: 'var(--text-muted)' }}>Expected by (optional)</label>
                 <input
+                  id={`${fieldId}-wf-due`}
                   type="date"
                   value={wfDueDate}
                   onChange={(e) => setWfDueDate(e.target.value)}
@@ -267,20 +275,20 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
               <ChoiceButton
                 onClick={() => advance('step4b')}
                 disabled={isPending}
-                icon="📅"
+                icon={<Calendar size={18} weight="regular" aria-hidden="true" />}
                 label="Yes — pick a date or time"
               />
               <ChoiceButton
                 onClick={() => advance('step5')}
                 disabled={isPending}
-                icon="⚡"
+                icon={<Lightning size={18} weight="regular" aria-hidden="true" />}
                 label="No — do it as soon as possible"
                 variant="accent"
               />
               <ChoiceButton
                 onClick={() => advance('step4c')}
                 disabled={isPending}
-                icon="🌅"
+                icon={<BookmarkSimple size={18} weight="regular" aria-hidden="true" />}
                 label="No — defer to Someday/Maybe"
               />
             </div>
@@ -296,13 +304,16 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
             <div className="flex flex-col gap-3">
               <DateTimePicker value={scheduledAt} onChange={setScheduledAt} disabled={isPending} />
               <RepeatPicker value={calendarRecurrence} onChange={setCalendarRecurrence} disabled={isPending} />
-              <ActionButton
-                onClick={() => finish(() => processToCalendar(task.id, new Date(scheduledAt).toISOString(), calendarRecurrence))}
-                disabled={!scheduledAt || isPending}
-                loading={isPending}
-              >
-                Add to Calendar →
-              </ActionButton>
+              {/* The picker is tall: keep the confirm button pinned to the bottom of the scrolling dialog */}
+              <div className="sticky bottom-0 -mx-6 px-6 pt-2 pb-3" style={{ background: 'var(--bg-surface)' }}>
+                <ActionButton
+                  onClick={() => finish(() => processToCalendar(task.id, new Date(scheduledAt).toISOString(), calendarRecurrence))}
+                  disabled={!scheduledAt || isPending}
+                  loading={isPending}
+                >
+                  Add to Calendar →
+                </ActionButton>
+              </div>
             </div>
           </StepCard>
         )
@@ -315,8 +326,9 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
           >
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1">
-                <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Review on (optional)</label>
+                <label htmlFor={`${fieldId}-review`} className="text-xs" style={{ color: 'var(--text-muted)' }}>Review on (optional)</label>
                 <input
+                  id={`${fieldId}-review`}
                   type="date"
                   value={somedayReviewDate}
                   onChange={(e) => setSomedayReviewDate(e.target.value)}
@@ -387,8 +399,9 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
           >
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-1">
-                <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Next action</label>
+                <label htmlFor={`${fieldId}-next`} className="text-xs" style={{ color: 'var(--text-muted)' }}>Next action</label>
                 <input
+                  id={`${fieldId}-next`}
                   type="text"
                   placeholder="Call, write, review, schedule..."
                   value={nextActionTitle}
@@ -474,7 +487,7 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
         </div>
 
         {/* Step content — keyed so each step animates in */}
-        <div key={step} className="p-6 animate-step-in">
+        <div key={step} className="p-6 animate-step-in" data-step-content>
           {isPending ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="w-6 h-6 text-indigo-400 animate-spin" />
@@ -577,13 +590,13 @@ function ChoiceButton({
 }: {
   onClick: () => void
   disabled?: boolean
-  icon: string
+  icon: React.ReactNode
   label: string
   variant?: 'default' | 'danger' | 'accent'
 }) {
   const cls = {
     default: '',
-    danger:  'bg-red-500/10 hover:bg-red-500/18 border-red-500/20 text-red-300',
+    danger:  'bg-red-500/10 hover:bg-red-500/18 border-red-500/20 text-[var(--danger-text)]',
     accent:  'bg-indigo-500/12 hover:bg-indigo-500/22 border-indigo-500/18 text-indigo-300',
   }[variant]
 
@@ -597,7 +610,7 @@ function ChoiceButton({
       )}
       style={variant === 'default' ? { background: 'var(--bg-surface)', borderColor: 'var(--border-default)', color: 'var(--text-secondary)' } : undefined}
     >
-      <span className="text-base leading-none">{icon}</span>
+      <span className="flex-shrink-0 leading-none">{icon}</span>
       {label}
     </button>
   )

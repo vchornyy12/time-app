@@ -58,7 +58,7 @@ test.describe('Inbox', () => {
 //
 // ProcessingOverlay step button texts:
 //   Step 1  "Is this actionable?"               → "Yes" / "No"
-//   Step 2  "Can you do this in 2 minutes?"     → "Yes — do it now ✓" / "No — keep processing"
+//   Step 2  "Can you do this in 2 minutes?"     → "Yes — do it now" / "No — keep processing"
 //   Step 3  "Is this yours to do?"              → "Yes" / "No — I'm waiting on someone"
 //   Step 4  "Does this have a specific date?"   → ChoiceButtons (emoji prefix + label)
 //   Step 5  "Can this be done in a single step?"→ "Yes" / "No — it's a Project"

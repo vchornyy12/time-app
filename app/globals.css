@@ -93,6 +93,10 @@
   --accent-muted:   rgba(62, 207, 142, 0.12);
   --accent-border:  rgba(62, 207, 142, 0.30);
   --focus-ring:     rgba(62, 207, 142, 0.55);
+  /* Accent and danger as text: must pass 4.5:1 on the surface of each theme */
+  --accent-text:        #047857;
+  --accent-text-strong: #065f46;
+  --danger-text:        #b91c1c;
 
   /* Legacy */
   --background: var(--bg-page);
@@ -186,6 +190,10 @@
   --accent-muted:   rgba(62, 207, 142, 0.12);
   --accent-border:  rgba(62, 207, 142, 0.30);
   --focus-ring:     rgba(62, 207, 142, 0.55);
+  /* Accent and danger as text: must pass 4.5:1 on the surface of each theme */
+  --accent-text:        #6ee7b7;
+  --accent-text-strong: #a7f3d0;
+  --danger-text:        #fca5a5;
 
   /* Legacy */
   --background: var(--bg-page);
@@ -201,11 +209,13 @@
   --tracking-body-apple: -0.011em;
 
   /* Remap indigo → emerald (affects all text-indigo-*, bg-indigo-*, ring-indigo-* classes) */
-  --color-indigo-200: #a7f3d0;
-  --color-indigo-300: #6ee7b7;
+  /* 200/300/700 are only used for text: follow the theme so they stay readable on light surfaces */
+  --color-indigo-200: var(--accent-text-strong);
+  --color-indigo-300: var(--accent-text);
   --color-indigo-400: #34d399;
   --color-indigo-500: #3ECF8E;
   --color-indigo-600: #34B27B;
+  --color-indigo-700: var(--accent-text-strong);
 
   /* Semantic tokens */
   --color-accent:        var(--accent);
@@ -481,6 +491,16 @@ a:focus-visible,
   input[type="datetime-local"]::-webkit-calendar-picker-indicator {
     filter: var(--calendar-icon-invert);
     cursor: pointer;
+  }
+
+  /* Row actions: always visible on touch; revealed on hover/focus only where a pointer can hover */
+  @media (hover: hover) and (pointer: fine) {
+    .reveal-on-hover { opacity: 0; }
+    .group:hover .reveal-on-hover,
+    .group:focus-within .reveal-on-hover { opacity: 1; }
+  }
+  @media (pointer: coarse) {
+    .reveal-on-hover > button { min-height: 44px; min-width: 44px; justify-content: center; }
   }
 
   /* Inline DateTimePicker: hide the native time popup so it can't overlap the dialog */

@@ -1,5 +1,6 @@
 'use client'
 
+import { Tray } from '@phosphor-icons/react'
 import { useOptimistic, useTransition, useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Task } from '@/lib/types'
@@ -73,7 +74,7 @@ export function InboxList({ tasks, userContexts = [] }: InboxListProps) {
   if (optimisticTasks.length === 0 && !processingTask) {
     return (
       <EmptyState
-        icon="🧠"
+        icon={<Tray size={48} weight="light" aria-hidden="true" />}
         title="Your mind is clear."
         description="Nothing to process. Capture something new or enjoy the calm."
       />

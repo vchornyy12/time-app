@@ -16,7 +16,7 @@ export default async function InboxPage() {
 
   if (!user) redirect('/login')
 
-  const [{ data: tasks }, userContexts, { data: suggestions }] = await Promise.all([
+  const [{ data: tasks, error: tasksError }, userContexts, { data: suggestions }] = await Promise.all([
     supabase
       .from('tasks')
       .select('*')
@@ -32,6 +32,9 @@ export default async function InboxPage() {
       .order('created_at', { ascending: false })
       .limit(50),
   ])
+
+  // A failed load must not render as "Your mind is clear" — hand it to error.tsx (has Retry)
+  if (tasksError) throw new Error('Could not load your Inbox')
 
   const list = tasks ?? []
 

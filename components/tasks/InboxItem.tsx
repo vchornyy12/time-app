@@ -109,12 +109,12 @@ export function InboxItem({ task, onDelete, onProcess, onTitleClick, isNew }: In
         </p>
       </div>
 
-      {/* Actions — visible on hover or keyboard focus within */}
+      {/* Actions — always visible on touch; on hover/focus where a pointer can hover */}
       {!isEditing && (
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 flex-shrink-0">
+        <div className="reveal-on-hover flex items-center gap-1 transition-opacity duration-150 flex-shrink-0">
           <button
             onClick={onDelete}
-            className="p-2 rounded-lg hover:text-red-300 hover:bg-red-500/10 transition-all duration-150"
+            className="p-2 rounded-lg hover:text-[var(--danger-text)] hover:bg-red-500/10 transition-colors duration-150"
             style={{ color: 'var(--text-muted)' }}
             aria-label={`Delete "${task.title}"`}
           >
@@ -123,7 +123,7 @@ export function InboxItem({ task, onDelete, onProcess, onTitleClick, isNew }: In
 
           <button
             onClick={onProcess}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-indigo-600 dark:text-indigo-300 hover:text-indigo-700 dark:hover:text-white bg-indigo-500/10 hover:bg-indigo-500/20 transition-all duration-150"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-indigo-300 hover:text-indigo-200 bg-indigo-500/10 hover:bg-indigo-500/20 transition-colors duration-150"
             aria-label={`Process "${task.title}"`}
           >
             Process

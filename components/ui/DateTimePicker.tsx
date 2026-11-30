@@ -58,7 +58,14 @@ export function DateTimePicker({ value, onChange, disabled }: DateTimePickerProp
   function selectDate(date: Date) {
     setMonth(startOfMonth(date))
     setFocusDay(date)
-    emit(date, time)
+    // Picking today with a time that has already passed: move to the next full hour
+    let t = time
+    const now = new Date()
+    if (isSameDay(date, now) && t <= format(now, 'HH:mm') && now.getHours() < 23) {
+      t = `${String(now.getHours() + 1).padStart(2, '0')}:00`
+      setTime(t)
+    }
+    emit(date, t)
   }
 
   function changeTime(t: string) {
@@ -167,11 +174,11 @@ export function DateTimePicker({ value, onChange, disabled }: DateTimePickerProp
                   'h-8 rounded-lg text-sm transition-colors duration-100 disabled:cursor-not-allowed',
                   isSelected ? 'font-semibold' : 'hover:bg-[var(--nav-hover-bg)]',
                   isPast && 'opacity-30',
-                  outside && !isSelected && 'opacity-40',
                 )}
                 style={{
                   background: isSelected ? 'var(--accent)' : undefined,
-                  color: isSelected ? '#000' : 'var(--text-primary)',
+                  // Days of the next month stay pickable, so only dim their colour, not the control
+                  color: isSelected ? '#000' : outside && !isPast ? 'var(--text-muted)' : 'var(--text-primary)',
                   boxShadow: isToday && !isSelected ? 'inset 0 0 0 1px var(--accent-border)' : undefined,
                 }}
               >
@@ -228,7 +235,7 @@ function Chip({
       style={{
         background: active ? 'var(--accent-muted)' : 'var(--btn-glass-bg)',
         borderColor: active ? 'var(--accent-border)' : 'var(--btn-glass-border)',
-        color: active ? 'var(--accent)' : 'var(--btn-glass-text)',
+        color: active ? 'var(--accent-text)' : 'var(--btn-glass-text)',
       }}
     >
       {children}
