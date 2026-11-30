@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     default: 'time24',
   },
   description:
-    'A minimalist productivity workspace. Clear your mind, capture everything, and act with confidence.',
+    'time24 is a free Getting Things Done (GTD) task manager. Capture everything, process every item, and let Claude or ChatGPT add action items to your Inbox.',
   verification: {
     google: '-ykNtkGbgrLvXlLyhT5I2IF-s511J4Ju1L9LMxDpHZ4',
   },
@@ -34,14 +34,14 @@ export const metadata: Metadata = {
     url: 'https://time24.pro',
     title: 'time24 — Your mind is for having ideas, not holding them.',
     description:
-      'A minimalist productivity workspace. Clear your mind, capture everything, and act with confidence.',
+      'time24 is a free Getting Things Done (GTD) task manager. Capture everything, process every item, and let Claude or ChatGPT add action items to your Inbox.',
     images: [{ url: '/og.png', width: 1200, height: 630, alt: 'time24' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'time24 — Your mind is for having ideas, not holding them.',
     description:
-      'A minimalist productivity workspace. Clear your mind, capture everything, and act with confidence.',
+      'time24 is a free Getting Things Done (GTD) task manager. Capture everything, process every item, and let Claude or ChatGPT add action items to your Inbox.',
     images: ['/og.png'],
   },
 };

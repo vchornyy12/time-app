@@ -3,7 +3,7 @@ import {
   Zap, Brain, Target, Lock, ShieldCheck, Database, Globe,
   BookOpen, Sparkles, CalendarCheck, Layers,
   Calendar, Lightbulb, CheckCircle2, CheckCheck,
-  Inbox, ChevronDown, Smartphone,
+  Inbox, ChevronDown, Smartphone, Plug,
 } from 'lucide-react'
 import { Logo } from '@/components/ui/Logo'
 import type { ElementType } from 'react'
@@ -152,6 +152,7 @@ function AppMockup() {
 function HeroSection() {
   const bullets = [
     'Guided processing wizard - every item gets a decision, not just a pile',
+    'Works with Claude and ChatGPT - your assistant captures action items, you decide',
     'Context-based filtering - only see tasks you can do right now',
     'Built-in Weekly Review ritual - stay on top, every week',
     'Google Calendar sync - your schedule and your actions in one system',
@@ -164,7 +165,7 @@ function HeroSection() {
         <div className="flex flex-col gap-6">
           <div>
             <span className="inline-flex items-center text-xs border border-white/10 text-zinc-100 rounded-full px-3 py-1">
-              Public Beta - 100% Free to use
+              GTD task manager · Free public beta
             </span>
           </div>
 
@@ -232,7 +233,9 @@ function formatStat(n: number): string {
   return new Intl.NumberFormat().format(n)
 }
 
-function StatsBar({ stats }: { stats: LandingStats }) {
+function StatsBar({ stats }: { stats: LandingStats | null }) {
+  // Real counts only; if they could not be loaded, show nothing rather than a made-up number
+  if (!stats) return null
   const items = [
     { value: `${formatStat(stats.userCount)}+`, label: 'Beta Users' },
     { value: `${formatStat(stats.taskCount)}+`, label: 'Tasks Processed' },
@@ -401,7 +404,7 @@ const featuresRow1 = [
     icon: Brain,
     title: 'Smart Processing Wizard',
     description:
-      'A 6-step guided decision tree forces every item to become an action, a project reference, or a delete. No more undifferentiated piles.',
+      'A 5-step guided decision tree forces every item to become an action, a project reference, or a delete. No more undifferentiated piles.',
   },
   {
     icon: Target,
@@ -474,6 +477,90 @@ function FeaturesSection() {
               <FeatureCard {...f} />
             </div>
           ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ─── AI Assistants (MCP) ─────────────────────────────────────────────────────
+
+const MCP_URL = 'https://time24.pro/api/mcp'
+
+const assistantRules = [
+  {
+    title: 'Captures, never decides',
+    description:
+      'Your assistant can add items to your Inbox and read your lists. It cannot complete, move or delete a task - it can only propose a change, and you approve or dismiss it.',
+  },
+  {
+    title: 'Every item traceable',
+    description:
+      'Each capture keeps a link and a short quote from the email, meeting or message it came from. The same message captured twice lands once.',
+  },
+  {
+    title: 'You can see what it did',
+    description:
+      'Settings shows when your assistant last connected and how many items it captured in the last 7 days.',
+  },
+]
+
+function AIAssistantSection() {
+  return (
+    <section
+      id="ai-assistants"
+      aria-labelledby="ai-assistants-title"
+      className="max-w-6xl mx-auto px-6 py-12 sm:py-20 border-t border-white/10"
+    >
+      <div className="grid lg:grid-cols-[1.1fr_1fr] gap-10 lg:gap-16 items-start">
+        <div className="flex flex-col gap-5">
+          <span className="text-xs font-semibold uppercase tracking-widest text-[#3ECF8E]">
+            Works with Claude and ChatGPT
+          </span>
+          <h2 id="ai-assistants-title" className="text-3xl font-bold text-zinc-100">
+            Your assistant collects. You decide.
+          </h2>
+          <p className="text-zinc-300 leading-relaxed">
+            Connect time24 to Claude or ChatGPT through MCP. Your assistant reads the sources you
+            already gave it - email, meeting notes, chats, tickets - and puts every commitment it
+            finds into your time24 Inbox. Nothing skips processing: each item still goes through
+            the same GTD questions as everything you capture yourself.
+          </p>
+          <dl className="flex flex-col gap-4 mt-2">
+            {assistantRules.map(({ title, description }) => (
+              <div key={title} className="border-l-2 border-[#3ECF8E]/40 pl-4">
+                <dt className="text-sm font-semibold text-zinc-100">{title}</dt>
+                <dd className="text-sm text-zinc-300 leading-relaxed mt-1">{description}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div className="rounded-xl border border-white/10 bg-[#1c1c1c] p-5 sm:p-6 flex flex-col gap-4">
+          <p className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
+            <Plug size={16} className="text-[#3ECF8E]" aria-hidden="true" />
+            Set up in a minute
+          </p>
+          <ol className="flex flex-col gap-3 text-sm text-zinc-300 list-decimal pl-5 leading-relaxed">
+            <li>In Claude or ChatGPT, add a custom connector named &ldquo;time24&rdquo;.</li>
+            <li>
+              Paste the connector URL:
+              <code className="mt-2 block w-full overflow-x-auto rounded-md border border-white/10 bg-[#141414] px-3 py-2 font-mono text-xs text-zinc-100 select-all">
+                {MCP_URL}
+              </code>
+            </li>
+            <li>Sign in to time24 and allow access. OAuth - no API keys to copy.</li>
+          </ol>
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            On team plans an admin may need to allow custom connectors first. The same steps are in
+            Settings after you sign up.
+          </p>
+          <Link
+            href="/register"
+            className="self-start inline-flex min-h-11 items-center text-sm text-[#3ECF8E] hover:text-[#34B27B] transition-colors font-medium"
+          >
+            Create a free account →
+          </Link>
         </div>
       </div>
     </section>
@@ -581,7 +668,7 @@ type ComparisonRow = {
 
 const comparisonRows: ComparisonRow[] = [
   { feature: 'Strict GTD Workflow (Capture → Process → Organize → Do)', time24: true, todoist: 'Partial', things3: 'Partial' },
-  { feature: '6-Step Processing Wizard', time24: true, todoist: false, things3: false },
+  { feature: '5-Step Processing Wizard', time24: true, todoist: false, things3: false },
   { feature: 'Clarity Protocol (Worry → Action)', time24: true, todoist: false, things3: false },
   { feature: 'Success Diary / Logbook', time24: true, todoist: false, things3: false },
   { feature: 'Weekly Review Ritual (guided)', time24: true, todoist: false, things3: true },
@@ -658,7 +745,8 @@ function ComparisonTable() {
 
 const featureChecklist = [
   'Inbox with quick capture + file attachments',
-  '6-step GTD processing wizard',
+  '5-step GTD processing wizard',
+  'Claude and ChatGPT connector (MCP)',
   'Next Actions with @context filtering',
   'Waiting For with delegation tracking',
   'Calendar with Google Calendar sync',
@@ -726,115 +814,6 @@ function FeatureChecklistSection() {
   )
 }
 
-// ─── Testimonials ─────────────────────────────────────────────────────────────
-
-type Testimonial = {
-  initials: string
-  name: string
-  role: string
-  quote: string
-  stars: number
-}
-
-const testimonials: Testimonial[] = [
-  {
-    initials: 'MK',
-    name: 'Marcus K.',
-    role: 'Product Manager',
-    quote: 'Finally a system that doesn\'t let me lie to myself. If it\'s in my inbox, I haven\'t decided - and time24 won\'t let me forget that.',
-    stars: 5,
-  },
-  {
-    initials: 'SL',
-    name: 'Sarah L.',
-    role: 'Freelance Designer',
-    quote: 'The Clarity Protocol alone is worth it. I had a project giving me anxiety for weeks. 4 steps and I had a next action.',
-    stars: 5,
-  },
-  {
-    initials: 'TR',
-    name: 'Tom R.',
-    role: 'Software Engineer',
-    quote: 'I\'ve tried Todoist, Things, OmniFocus. None of them forced me to process. time24 is the first app where GTD actually sticks.',
-    stars: 5,
-  },
-  {
-    initials: 'AV',
-    name: 'Ana V.',
-    role: 'Startup Founder',
-    quote: 'The weekly review flow is shockingly good. It\'s like having a coach walk you through the GTD ritual every Sunday.',
-    stars: 5,
-  },
-  {
-    initials: 'JH',
-    name: 'James H.',
-    role: 'Operations Lead',
-    quote: 'Free, beautifully designed, and actually implements GTD correctly. I don\'t understand why this isn\'t huge yet.',
-    stars: 5,
-  },
-]
-
-function TestimonialsSection() {
-  return (
-    <section className="max-w-6xl mx-auto px-6 py-12 sm:py-20 border-t border-white/10">
-      <div className="flex flex-col items-center gap-4 mb-12 text-center">
-        <span className="text-xs font-semibold uppercase tracking-widest text-zinc-400">
-          From our beta users
-        </span>
-        <h2 className="text-3xl font-bold text-zinc-100">Real people. Real clarity.</h2>
-      </div>
-
-      {/* Mobile: horizontal scroll; md+: 3-column grid */}
-      <div className="md:hidden overflow-x-hidden -mx-6">
-      <div className="flex gap-4 overflow-x-auto pb-4 px-6 snap-x snap-mandatory">
-        {testimonials.map((t) => (
-          <div key={t.name} className="shrink-0 w-72 snap-start">
-            <TestimonialCard testimonial={t} />
-          </div>
-        ))}
-      </div>
-      </div>
-
-      <div className="hidden md:grid md:grid-cols-3 gap-6">
-        {testimonials.slice(0, 3).map((t) => (
-          <div key={t.name}>
-            <TestimonialCard testimonial={t} />
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-function TestimonialCard({ testimonial: t }: { testimonial: Testimonial }) {
-  return (
-    <GlowCard className="h-full">
-      <div className="p-6 rounded-xl border border-white/10 bg-[#1c1c1c] flex flex-col gap-4 h-full">
-        {/* Stars */}
-        <div className="flex gap-0.5">
-          {Array.from({ length: t.stars }).map((_, i) => (
-            <span key={i} className="text-[#3ECF8E] text-sm">★</span>
-          ))}
-        </div>
-        {/* Quote */}
-        <p className="text-sm text-zinc-200 leading-relaxed italic flex-1">
-          &ldquo;{t.quote}&rdquo;
-        </p>
-        {/* Divider */}
-        <div className="border-t border-white/10 pt-4 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-[#3ECF8E]/15 flex items-center justify-center shrink-0">
-            <span className="text-xs font-bold text-[#3ECF8E]">{t.initials}</span>
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-zinc-100">{t.name}</p>
-            <p className="text-xs text-zinc-400">{t.role}</p>
-          </div>
-        </div>
-      </div>
-    </GlowCard>
-  )
-}
-
 // ─── Trust Banner ────────────────────────────────────────────────────────────
 
 const trustItems = [
@@ -845,8 +824,8 @@ const trustItems = [
   },
   {
     icon: ShieldCheck,
-    label: 'Sign in with Google',
-    description: 'We never see your password - Google handles authentication entirely.',
+    label: 'Google or email sign-in',
+    description: 'Sign in with Google, or with email and a password that is stored only as a secure hash.',
   },
   {
     icon: Database,
@@ -905,7 +884,11 @@ const faqs: FAQItem[] = [
   },
   {
     q: 'Is my data safe?',
-    a: "Every database query is scoped to your account. It's architecturally impossible to access another user's tasks - this is enforced at the database layer, not just in application code. We use Google OAuth, so we never store your password.",
+    a: "Every database query is scoped to your account. It's architecturally impossible to access another user's tasks - this is enforced at the database layer, not just in application code. Sign in with Google, or with email and a password that is stored only as a secure hash.",
+  },
+  {
+    q: 'Does time24 work with Claude or ChatGPT?',
+    a: "Yes. Add time24 as a custom connector in Claude or ChatGPT with the URL https://time24.pro/api/mcp and sign in with OAuth - no API keys. Your assistant can capture action items from email, meetings and chats into your Inbox and read your lists. It cannot complete, move or delete tasks; it can only propose changes, and you approve or dismiss each one in time24.",
   },
 ]
 
@@ -1047,12 +1030,47 @@ function LandingFooter() {
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 
-export function LandingPage({ stats }: { stats: LandingStats }) {
+// ─── Structured data ─────────────────────────────────────────────────────────
+
+function StructuredData() {
+  const data = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: 'time24',
+      url: 'https://time24.pro',
+      applicationCategory: 'ProductivityApplication',
+      operatingSystem: 'Web, Android',
+      description:
+        'A Getting Things Done (GTD) task manager with a guided processing wizard, weekly review, Google Calendar sync, and a Claude and ChatGPT connector (MCP) for capturing action items.',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    },
+  ]
+  // JSON-LD is data, not script: CSP does not execute it. Escape "<" so text can't close the tag.
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }}
+    />
+  )
+}
+
+export function LandingPage({ stats }: { stats: LandingStats | null }) {
   return (
     <div
       className="min-h-screen bg-[#181818] text-zinc-100 overflow-x-clip"
       style={{ '--text-primary': '#f4f4f5' } as React.CSSProperties}
     >
+      <StructuredData />
       <LandingHeader />
       <main>
         <HeroSection />
@@ -1060,6 +1078,7 @@ export function LandingPage({ stats }: { stats: LandingStats }) {
         <PainPointSection />
         <GTDWorkflowSection />
         <FeaturesSection />
+        <AIAssistantSection />
         <DifferentiatorsSection />
         <ComparisonTable />
         <FeatureChecklistSection />

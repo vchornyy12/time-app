@@ -3,22 +3,18 @@ import { createClient } from '@supabase/supabase-js'
 
 export type LandingStats = { userCount: number; taskCount: number }
 
-const FALLBACK: LandingStats = { userCount: 120, taskCount: 4800 }
-
-async function fetchStats(): Promise<LandingStats> {
+// No invented fallback numbers: when the real counts are unavailable the landing page hides them.
+async function fetchStats(): Promise<LandingStats | null> {
   try {
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     )
     const { data, error } = await supabase.rpc('get_public_stats')
-    if (error || !data) return FALLBACK
-    return {
-      userCount: data.user_count ?? FALLBACK.userCount,
-      taskCount: data.task_count ?? FALLBACK.taskCount,
-    }
+    if (error || typeof data?.user_count !== 'number' || typeof data?.task_count !== 'number') return null
+    return { userCount: data.user_count, taskCount: data.task_count }
   } catch {
-    return FALLBACK
+    return null
   }
 }
 

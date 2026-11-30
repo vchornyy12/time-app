@@ -58,6 +58,8 @@ export async function updateSession(request: NextRequest, requestHeaders = new H
   const isPublicRoute = new Set([
     '/', '/login', '/register', '/reset-password', '/update-password',
     '/auth/callback', '/privacy', '/terms',
+    // Crawlers are never signed in: redirecting these to /login hides the site from search
+    '/robots.txt', '/sitemap.xml',
   ]).has(pathname)
 
   if (!user && !isPublicRoute) {

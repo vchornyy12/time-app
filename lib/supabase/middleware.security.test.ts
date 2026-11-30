@@ -41,3 +41,10 @@ describe('existing session credential hygiene',()=>{
     expect(response.cookies.get('session')?.value).toBe('')
   })
 })
+describe('crawler files',()=>{
+  it.each(['/robots.txt','/sitemap.xml'])('serves %s to signed-out visitors instead of redirecting to /login',async(path)=>{
+    mocks.getUser.mockResolvedValue({data:{user:null}})
+    const response=await updateSession(new NextRequest(`https://app.test${path}`))
+    expect(response.headers.get('location')).toBeNull()
+  })
+})
