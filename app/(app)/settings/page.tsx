@@ -10,6 +10,7 @@ import { mcpEnabled } from '@/lib/mcp/auth'
 import { agentActivity } from '@/lib/mcp/activity'
 import { AssistantCard } from '@/components/settings/AssistantCard'
 import { chatSourceAllowed } from '@/lib/google-chat/client'
+import { ShowIntroButton } from '@/components/settings/ShowIntroButton'
 
 export const metadata: Metadata = { title: 'Settings' }
 
@@ -112,6 +113,20 @@ export default async function SettingsPage({ searchParams }: PageProps) {
           Support
         </h2>
         <div
+          className="mb-4 px-5 py-5 rounded-xl flex items-start justify-between gap-6"
+          style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
+        >
+          <div>
+            <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+              The three-step intro
+            </p>
+            <p className="text-xs mt-1.5 leading-relaxed max-w-sm" style={{ color: 'var(--text-tertiary)' }}>
+              Mind sweep, process to zero, work by context. Opens on your Inbox.
+            </p>
+          </div>
+          <ShowIntroButton />
+        </div>
+        <div
           className="px-5 py-5 rounded-xl flex items-start justify-between gap-6"
           style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)' }}
         >
@@ -121,7 +136,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
             </p>
             <p className="text-xs mt-1.5 leading-relaxed max-w-sm" style={{ color: 'var(--text-tertiary)' }}>
               time24 is free and built with passion as a solo project. If it helps you stay
-              organised, a coffee goes a long way. ☕
+              organised, a coffee goes a long way.
             </p>
           </div>
           <a
@@ -135,7 +150,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
               color: 'var(--text-secondary)',
             }}
           >
-            ☕ Buy me a coffee
+            Buy me a coffee
           </a>
         </div>
       </section>

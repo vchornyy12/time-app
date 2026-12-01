@@ -20,6 +20,19 @@ const CLARITY_PROJECT_ID = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID
 export function CookieConsent() {
   const [open, setOpen] = useState(false)
   const started = useRef(false)
+  const bannerRef = useRef<HTMLDivElement>(null)
+
+  // While the banner is open, pad the page by its height so every button can still be scrolled above it.
+  useEffect(() => {
+    const el = bannerRef.current
+    if (!open || !el) return
+    const body = document.body
+    const pad = () => { body.style.paddingBottom = `${el.offsetHeight + 24}px` }
+    pad()
+    const ro = new ResizeObserver(pad)
+    ro.observe(el)
+    return () => { ro.disconnect(); body.style.paddingBottom = '' }
+  }, [open])
 
   useEffect(() => {
     if (!CLARITY_PROJECT_ID) return
@@ -58,16 +71,22 @@ export function CookieConsent() {
 
   return (
     <div
+      ref={bannerRef}
       role="dialog"
       aria-modal="false"
       aria-labelledby="cookie-consent-title"
-      className="fixed inset-x-3 bottom-3 z-[60] sm:left-auto sm:right-4 sm:bottom-4 sm:max-w-sm glass-card p-4 flex flex-col gap-3 animate-slide-up"
+      className="fixed inset-x-3 bottom-3 z-[60] sm:left-auto sm:right-4 sm:bottom-4 sm:max-w-sm glass-card p-3 sm:p-4 flex flex-col gap-2 sm:gap-3 animate-slide-up"
       data-clarity-mask="true"
     >
       <p id="cookie-consent-title" className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
         Help improve time24?
       </p>
-      <p className="text-sm leading-snug" style={{ color: 'var(--text-secondary)' }}>
+      {/* Phones get the short version so the banner doesn't cover the page's main button; details stay one tap away. */}
+      <p className="sm:hidden text-sm leading-snug" style={{ color: 'var(--text-secondary)' }}>
+        Microsoft Clarity session replays, text masked, tasks never seen.{' '}
+        <Link href="/privacy#cookies" className="underline">Details</Link>
+      </p>
+      <p className="hidden sm:block text-sm leading-snug" style={{ color: 'var(--text-secondary)' }}>
         With your OK we use Microsoft Clarity to see how people move through the site: clicks,
         scrolling and session replays with text masked. Your tasks are never visible to it. You can change
         this any time in{' '}

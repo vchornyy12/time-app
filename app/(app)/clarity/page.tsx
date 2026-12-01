@@ -26,7 +26,7 @@ export default async function ClarityPage() {
 
       <div
         className="rounded-xl border border-white/10 p-8"
-        style={{ background: '#181818' }}
+        style={{ background: '#181715' }}
       >
         <ClarityWizard />
       </div>

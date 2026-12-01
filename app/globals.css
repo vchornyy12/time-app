@@ -105,33 +105,33 @@
 
 .dark {
   /* Page */
-  --bg-page: #181818;
-  --bg-surface: #1c1c1c;
-  --bg-surface-hover: #242424;
+  --bg-page: #181715;
+  --bg-surface: #1d1b19;
+  --bg-surface-hover: #252321;
 
   /* Surfaces (formerly "Glass" — now flat dark) */
-  --glass-bg: #1c1c1c;
-  --glass-bg-hover: #242424;
+  --glass-bg: #1d1b19;
+  --glass-bg-hover: #252321;
   --glass-border: rgba(255, 255, 255, 0.08);
   --glass-border-hover: rgba(255, 255, 255, 0.12);
   --glass-shadow: none;
   --glass-blur: none;
 
-  --glass-panel-bg: #242424;
+  --glass-panel-bg: #252321;
   --glass-panel-border: rgba(255, 255, 255, 0.08);
   --glass-panel-blur: none;
 
   /* Input */
-  --input-bg: #242424;
-  --input-bg-focus: #2a2a2a;
+  --input-bg: #252321;
+  --input-bg-focus: #2b2926;
   --input-border: rgba(255, 255, 255, 0.10);
   --input-border-focus: rgba(62, 207, 142, 0.55);
   --input-text: #ffffff;
   --input-placeholder: rgba(255, 255, 255, 0.50);
 
   /* Button secondary */
-  --btn-glass-bg: #242424;
-  --btn-glass-bg-hover: #2e2e2e;
+  --btn-glass-bg: #252321;
+  --btn-glass-bg-hover: #2f2c29;
   --btn-glass-border: rgba(255, 255, 255, 0.10);
   --btn-glass-text: #ffffff;
 
@@ -142,12 +142,12 @@
   --text-muted: rgba(255, 255, 255, 0.60);
 
   /* Sidebar */
-  --sidebar-bg: #1c1c1c;
+  --sidebar-bg: #1d1b19;
   --sidebar-border: rgba(255, 255, 255, 0.08);
 
-  /* Capture bar — recessed below task cards (#1c1c1c) */
-  --capture-bg: #0d0d0d;
-  --capture-bg-focus: #111111;
+  /* Capture bar — recessed below task cards (#1d1b19) */
+  --capture-bg: #0e0d0c;
+  --capture-bg-focus: #121110;
   --capture-border: rgba(255, 255, 255, 0.10);
   --capture-border-focus: #3ECF8E;
   --capture-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.50);
@@ -167,16 +167,16 @@
   --skeleton-from: rgba(255, 255, 255, 0.04);
   --skeleton-mid: rgba(255, 255, 255, 0.08);
   --skeleton-to: rgba(255, 255, 255, 0.04);
-  --kbd-bg: #242424;
+  --kbd-bg: #252321;
   --kbd-text: rgba(255, 255, 255, 0.30);
-  --chip-bg: #242424;
+  --chip-bg: #252321;
   --chip-border: rgba(255, 255, 255, 0.08);
   --border-subtle: rgba(255, 255, 255, 0.08);
-  --tooltip-bg: #2a2a2a;
+  --tooltip-bg: #2b2926;
   --tooltip-border: rgba(255, 255, 255, 0.10);
 
   /* Mobile nav */
-  --mobile-nav-bg: #1c1c1c;
+  --mobile-nav-bg: #1d1b19;
 
   /* Calendar icon */
   --calendar-icon-invert: invert(0.6);
@@ -326,15 +326,6 @@ a:focus-visible,
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  @media (hover: hover) and (pointer: fine) {
-    .landing-hover-lift {
-      transition: transform 180ms ease-out;
-    }
-    .landing-hover-lift:hover {
-      transform: translateY(-4px);
-    }
-  }
-
   @supports (animation-timeline: scroll()) {
     .landing-scroll-progress {
       display: block;

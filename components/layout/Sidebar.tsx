@@ -131,22 +131,6 @@ export function Sidebar({ inboxCount, lastReviewDate, userEmail, onOpenSearch }:
         ))}
       </nav>
 
-      {/* Buy me a coffee */}
-      <div className="px-4 pb-2">
-        <a
-          href="https://buymeacoffee.com/vchornyy12"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs transition-colors duration-150 w-full"
-          style={{ color: 'var(--text-tertiary)' }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
-          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-tertiary)')}
-        >
-          <span>☕</span>
-          <span>Buy me a coffee</span>
-        </a>
-      </div>
-
       {/* User area */}
       <div
         className="px-4 py-3 flex items-center gap-2.5"

@@ -1,49 +1,47 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import { TERMS_COOKIE, TERMS_VERSION } from '@/lib/legal/terms'
 import Link from 'next/link'
-import { Loader2, Eye, EyeOff, Check, X } from 'lucide-react'
+import { Loader2, Eye, EyeOff, Check, X, MailCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
+// Length only, per NIST SP 800-63B: composition rules make passwords harder to remember, not safer.
 const PASSWORD_RULES = [
-  { id: 'length',  label: 'At least 8 characters',          test: (p: string) => p.length >= 8 },
-  { id: 'upper',   label: 'One uppercase letter',            test: (p: string) => /[A-Z]/.test(p) },
-  { id: 'lower',   label: 'One lowercase letter',            test: (p: string) => /[a-z]/.test(p) },
-  { id: 'number',  label: 'One number',                      test: (p: string) => /\d/.test(p) },
-  { id: 'special', label: 'One special character (!@#$…)',   test: (p: string) => /[^A-Za-z0-9]/.test(p) },
+  { id: 'length', label: 'At least 8 characters', test: (p: string) => p.length >= 8 },
 ]
 
 export default function RegisterPage() {
   const [email, setEmail]               = useState('')
   const [password, setPassword]         = useState('')
-  const [confirm, setConfirm]           = useState('')
   const [agreed, setAgreed]             = useState(false)
   const [error, setError]               = useState<string | null>(null)
   const [loading, setLoading]           = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [success, setSuccess]           = useState(false)
   const [showPassword, setShowPassword] = useState(false)
-  const [showConfirm, setShowConfirm]   = useState(false)
   const [passwordTouched, setPasswordTouched] = useState(false)
-  const [confirmTouched, setConfirmTouched]   = useState(false)
+  const [termsMissing, setTermsMissing]       = useState(false)
+  const termsRef = useRef<HTMLInputElement>(null)
+
+  // Both sign-up buttons stay enabled; pressing one without the box ticked says why instead of doing nothing.
+  function requireTerms(): boolean {
+    if (agreed) return true
+    setTermsMissing(true)
+    termsRef.current?.focus()
+    return false
+  }
 
   const rules = useMemo(() => PASSWORD_RULES.map(r => ({ ...r, passed: r.test(password) })), [password])
   const allRulesPassed = rules.every(r => r.passed)
-  const passwordsMatch = password === confirm
-  const confirmError   = confirmTouched && confirm.length > 0 && !passwordsMatch
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!requireTerms()) return
     setPasswordTouched(true)
-    setConfirmTouched(true)
 
     if (!allRulesPassed) {
-      setError('Please meet all password requirements.')
-      return
-    }
-    if (!passwordsMatch) {
-      setError('Passwords do not match.')
+      setError('Use at least 8 characters for your password.')
       return
     }
 
@@ -74,6 +72,7 @@ export default function RegisterPage() {
   }
 
   async function handleGoogle() {
+    if (!requireTerms()) return
     setGoogleLoading(true)
     setError(null)
 
@@ -96,7 +95,7 @@ export default function RegisterPage() {
   if (success) {
     return (
       <div className="glass-card w-full max-w-md p-8 flex flex-col gap-4 text-center">
-        <div className="text-4xl">📬</div>
+        <MailCheck className="w-10 h-10 mx-auto" style={{ color: 'var(--accent)' }} aria-hidden="true" />
         <h1 className="text-xl font-semibold" style={{ color: 'var(--text-primary)' }}>Check your email</h1>
         <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
           We sent a confirmation link to <span style={{ color: 'var(--text-secondary)' }}>{email}</span>. Click it
@@ -113,7 +112,7 @@ export default function RegisterPage() {
     <div className="glass-card w-full max-w-md p-8 flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-semibold" style={{ color: 'var(--text-primary)' }}>Create account</h1>
-        <p className="mt-1 text-sm" style={{ color: 'var(--text-tertiary)' }}>Start your time24 journey</p>
+        <p className="mt-1 text-sm" style={{ color: 'var(--text-tertiary)' }}>Free during the beta. No credit card.</p>
       </div>
 
       {error && (
@@ -122,11 +121,15 @@ export default function RegisterPage() {
         </div>
       )}
 
+      <div className="flex flex-col gap-2">
       <label className="flex items-start gap-3 cursor-pointer">
         <input
+          ref={termsRef}
           type="checkbox"
           checked={agreed}
-          onChange={(e) => setAgreed(e.target.checked)}
+          onChange={(e) => { setAgreed(e.target.checked); if (e.target.checked) setTermsMissing(false) }}
+          aria-invalid={termsMissing || undefined}
+          aria-describedby={termsMissing ? 'terms-hint' : undefined}
           className="mt-0.5 h-4 w-4 rounded border accent-[#3ECF8E] cursor-pointer shrink-0"
           aria-label="I am at least 16 and agree to the Terms of Service and Privacy Policy"
         />
@@ -141,8 +144,14 @@ export default function RegisterPage() {
           </Link>
         </span>
       </label>
+      {termsMissing && (
+        <p id="terms-hint" role="alert" className="text-xs pl-7" style={{ color: 'rgba(239,68,68,0.85)' }}>
+          Tick this box to create your account.
+        </p>
+      )}
+      </div>
 
-      <button onClick={handleGoogle} disabled={googleLoading || !agreed} className="btn-glass">
+      <button onClick={handleGoogle} disabled={googleLoading} className="btn-glass">
         {googleLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <GoogleIcon />}
         Continue with Google
       </button>
@@ -153,29 +162,29 @@ export default function RegisterPage() {
         <div className="flex-1 h-px" style={{ background: 'var(--nav-divider)' }} />
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-1.5">
+        <label htmlFor="register-email" className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Email</label>
         <input
+          id="register-email"
           type="email"
-          placeholder="Email address"
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
-          aria-label="Email address"
           className="glass-input"
         />
 
         {/* Password */}
+        <label htmlFor="register-password" className="mt-3 text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Password</label>
         <div className="relative">
           <input
+            id="register-password"
             type={showPassword ? 'text' : 'password'}
-            placeholder="Password"
             autoComplete="new-password"
             value={password}
             onChange={(e) => { setPassword(e.target.value); setPasswordTouched(true) }}
             onBlur={() => setPasswordTouched(true)}
             required
-            aria-label="Password"
             className="glass-input w-full pr-10"
           />
           <button
@@ -205,36 +214,10 @@ export default function RegisterPage() {
           </ul>
         )}
 
-        {/* Confirm password */}
-        <div className="relative">
-          <input
-            type={showConfirm ? 'text' : 'password'}
-            placeholder="Confirm password"
-            autoComplete="new-password"
-            value={confirm}
-            onChange={(e) => { setConfirm(e.target.value); setConfirmTouched(true) }}
-            onBlur={() => setConfirmTouched(true)}
-            required
-            aria-label="Confirm password"
-            className={`glass-input w-full pr-10 ${confirmError ? 'glass-input-error' : ''}`}
-          />
-          <button
-            type="button"
-            onClick={() => setShowConfirm((v) => !v)}
-            aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
-          >
-            {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-          </button>
-        </div>
-        {confirmError && (
-          <p className="text-xs" style={{ color: 'rgba(239,68,68,0.85)' }}>Passwords do not match.</p>
-        )}
-
         <button
           type="submit"
-          disabled={loading || !agreed}
-          className="btn-primary mt-1"
+          disabled={loading}
+          className="btn-primary mt-4"
         >
           {loading && <Loader2 className="w-4 h-4 animate-spin" />}
           Create account
