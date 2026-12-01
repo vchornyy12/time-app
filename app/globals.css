@@ -321,23 +321,16 @@ a:focus-visible,
   display: none;
 }
 
-.landing-scroll-progress {
-  display: none;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: scroll()) {
-    .landing-scroll-progress {
-      display: block;
-      animation: landing-scroll-progress linear;
-      animation-timeline: scroll();
-    }
+  /* Hero: the processing dialog arrives once, to show what happens to an Inbox item. */
+  .landing-process-in {
+    animation: landing-process-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1) 700ms both;
   }
 }
 
-@keyframes landing-scroll-progress {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
+@keyframes landing-process-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 
 /* ── Surface utilities ──────────────────────────────────── */
