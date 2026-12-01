@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { TaskList, type TaskWithProject } from './TaskList'
 vi.mock('next/navigation', () => ({
   usePathname: () => window.location.pathname,
+  useRouter: () => ({ refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(window.location.search),
 }))
 vi.mock('@/lib/actions/tasks', () => ({ markTaskDone: vi.fn() }))

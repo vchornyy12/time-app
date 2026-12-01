@@ -14,6 +14,9 @@ import {
   syncNowCalendarTask,
   syncPendingCalendarTasks,
 } from '@/lib/actions/calendar'
+import { markTaskDone } from '@/lib/actions/tasks'
+import { useDeferredDone, UNDO_WINDOW_MS } from '@/lib/hooks/useDeferredDone'
+import { DoneCheckbox } from './DoneCheckbox'
 import { syncNotice, type CalendarSyncStatus } from '@/lib/google/sync-status'
 
 // ── Types ─────────────────────────────────────────────────────
@@ -92,6 +95,12 @@ export function CalendarList({ tasks, isGoogleConnected }: CalendarListProps) {
     })
   }
 
+  // Mark done: ticked at once, 5 s to undo, then saved (see useDeferredDone)
+  const done = useDeferredDone(
+    (id) => markTaskDone(id).then(() => router.refresh()),
+    () => setNotice('Could not mark it done. Please retry.')
+  )
+
   const connectBanner = !isGoogleConnected && (
     <div
       className="flex items-center justify-between gap-3 px-4 py-3 mb-5 rounded-xl border text-sm"
@@ -109,9 +118,19 @@ export function CalendarList({ tasks, isGoogleConnected }: CalendarListProps) {
     </div>
   )
 
-  const toast = notice && <Toast message={notice} onDismiss={() => setNotice(null)} duration={8000} />
+  const toast = done.toast ? (
+    <Toast
+      key={done.toast.id}
+      message={`Done: "${done.toast.title.length > 40 ? done.toast.title.slice(0, 40) + '…' : done.toast.title}"`}
+      onUndo={done.undo}
+      onDismiss={done.dismissToast}
+      duration={UNDO_WINDOW_MS}
+    />
+  ) : notice && <Toast message={notice} onDismiss={() => setNotice(null)} duration={8000} />
 
-  if (optimisticTasks.length === 0) {
+  const visibleTasks = optimisticTasks.filter((t) => !done.isHidden(t.id))
+
+  if (visibleTasks.length === 0) {
     return (
       <>
         {connectBanner}
@@ -125,7 +144,7 @@ export function CalendarList({ tasks, isGoogleConnected }: CalendarListProps) {
     )
   }
 
-  const groups = groupByDate(optimisticTasks)
+  const groups = groupByDate(visibleTasks)
 
   return (
     <>
@@ -151,6 +170,10 @@ export function CalendarList({ tasks, isGoogleConnected }: CalendarListProps) {
                   isAutoSyncing={isAutoSyncing}
                   onDelete={() => setPendingDelete({ id: task.id, title: task.title })}
                   onMoveToInbox={() => handleMoveToInbox(task.id)}
+                  isChecked={done.isChecked(task.id)}
+                  isLeaving={done.isLeaving(task.id)}
+                  onMarkDone={() => done.markDone(task)}
+                  onCheckedOut={() => done.hide(task.id)}
                   run={run}
                 />
               ))}
@@ -178,6 +201,10 @@ function CalendarCard({
   isAutoSyncing,
   onDelete,
   onMoveToInbox,
+  isChecked,
+  isLeaving,
+  onMarkDone,
+  onCheckedOut,
   run,
 }: {
   task: Task
@@ -185,6 +212,10 @@ function CalendarCard({
   isAutoSyncing: boolean
   onDelete: () => void
   onMoveToInbox: () => void
+  isChecked: boolean
+  isLeaving: boolean
+  onMarkDone: () => void
+  onCheckedOut: () => void
   run: (action: () => Promise<CalendarSyncStatus>) => Promise<void>
 }) {
   const [isRescheduling, setIsRescheduling] = useState(false)
@@ -203,6 +234,7 @@ function CalendarCard({
 
   const isSynced = !!task.google_calendar_event_id
 
+
   function handleSaveReschedule() {
     if (!newDate) return
     setIsRescheduling(false)
@@ -218,7 +250,17 @@ function CalendarCard({
   }
 
   return (
-    <li className="group flex items-start gap-3 px-4 py-4 rounded-xl border transition-all duration-150" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+    <li
+      className={cn(
+        'group flex items-start gap-3 px-4 py-4 rounded-xl border transition-all duration-150',
+        isChecked && 'pointer-events-none',
+        isLeaving && 'animate-task-complete-out'
+      )}
+      style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+      onAnimationEnd={isLeaving ? onCheckedOut : undefined}
+    >
+      <DoneCheckbox title={task.title} checked={isChecked} onClick={onMarkDone} className="mt-1" />
+
       {/* Time column */}
       <div className="w-14 flex-shrink-0 text-right pt-0.5">
         {timeStr ? (
@@ -230,7 +272,12 @@ function CalendarCard({
 
       {/* Content */}
       <div className="flex-1 min-w-0">
-        <p className="text-base leading-snug" style={{ color: 'var(--text-primary)' }}>{task.title}</p>
+        <p
+          className={cn('text-base leading-snug transition-colors duration-150', isChecked && 'line-through')}
+          style={{ color: isChecked ? 'var(--text-muted)' : 'var(--text-primary)' }}
+        >
+          {task.title}
+        </p>
 
         {task.recurrence_rule && (
           <span
@@ -306,7 +353,7 @@ function CalendarCard({
       </div>
 
       {/* Hover / focus-within actions */}
-      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 flex-shrink-0 pt-0.5">
+      <div className="reveal-on-hover flex items-center gap-1 flex-shrink-0 pt-0.5">
         <button
           onClick={() => setIsRescheduling((v) => !v)}
           className="p-1.5 rounded-lg transition-all duration-150"

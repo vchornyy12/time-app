@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { Repeat, Tag, UserPlus } from 'lucide-react'
 import { cn } from '@/lib/utils/cn'
+import { DoneCheckbox } from './DoneCheckbox'
 import { ContextPicker } from '@/components/ui/ContextPicker'
 import { DelegatePopover } from '@/components/tasks/DelegatePopover'
 import { updateTaskContexts } from '@/lib/actions/tasks'
@@ -14,12 +15,15 @@ interface TaskCardProps {
   projectTitle?: string | null
   userContexts?: string[]
   onComplete: () => void
+  /** Ticked: shown as done while the undo window is open. */
+  isChecked?: boolean
+  /** Playing the leave animation. */
   isCompleting?: boolean
   onAnimationEnd?: () => void
   onTitleClick?: () => void
 }
 
-export function TaskCard({ task, projectTitle, userContexts = [], onComplete, isCompleting, onAnimationEnd, onTitleClick }: TaskCardProps) {
+export function TaskCard({ task, projectTitle, userContexts = [], onComplete, isChecked = false, isCompleting, onAnimationEnd, onTitleClick }: TaskCardProps) {
   const overdue = isOverdue(task.due_date)
   const [isEditingContexts, setIsEditingContexts] = useState(false)
   const [isDelegating, setIsDelegating] = useState(false)
@@ -43,7 +47,8 @@ export function TaskCard({ task, projectTitle, userContexts = [], onComplete, is
     <li
       className={cn(
         'group flex items-start gap-3 px-4 py-4 rounded-xl transition-colors duration-150',
-        isCompleting && 'animate-task-complete-out pointer-events-none'
+        isChecked && 'pointer-events-none',
+        isCompleting && 'animate-task-complete-out'
       )}
       style={{
         background: 'var(--bg-surface)',
@@ -60,37 +65,18 @@ export function TaskCard({ task, projectTitle, userContexts = [], onComplete, is
       onAnimationEnd={isCompleting ? onAnimationEnd : undefined}
     >
       {/* Complete button */}
-      <button
-        onClick={onComplete}
-        className={cn(
-          'mt-0.5 flex-shrink-0 w-[18px] h-[18px] rounded-full border-2 transition-all duration-150',
-          'flex items-center justify-center',
-          'border-[var(--text-muted)] hover:border-[#3ECF8E] hover:bg-[#3ECF8E]/15',
-          'group/check'
-        )}
-        aria-label={`Mark "${task.title}" as done`}
-      >
-        <svg
-          className="w-2.5 h-2.5 text-[#3ECF8E] opacity-0 group-hover/check:opacity-100 transition-opacity duration-150"
-          fill="none"
-          viewBox="0 0 10 10"
-          stroke="currentColor"
-          strokeWidth={2.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M1.5 5l2.5 2.5 4.5-4.5" />
-        </svg>
-      </button>
+      <DoneCheckbox title={task.title} checked={isChecked} onClick={onComplete} className="mt-0.5" />
 
       {/* Content */}
       <div className="flex-1 min-w-0">
         <button
           type="button"
           onClick={onTitleClick}
-          className="text-base leading-snug text-left hover:text-[var(--accent)] transition-colors duration-150 cursor-pointer w-full"
-          style={{ color: 'var(--text-primary)' }}
+          className={cn(
+            'text-base leading-snug text-left hover:text-[var(--accent)] transition-colors duration-150 cursor-pointer w-full',
+            isChecked && 'line-through'
+          )}
+          style={{ color: isChecked ? 'var(--text-muted)' : 'var(--text-primary)' }}
           title={isOverflowing ? task.title : undefined}
         >
           <span ref={titleRef} className="block line-clamp-3 break-words">{task.title}</span>

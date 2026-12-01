@@ -30,7 +30,7 @@ test.describe('Recurring tasks', () => {
 
     // Shows up in Next Actions with the repeat indicator
     await page.goto('/next-actions')
-    const row = page.locator('li', { hasText: task.title })
+    const row = page.locator('li', { hasText: task.title }).filter({ visible: true })
     await expect(row).toBeVisible({ timeout: 8_000 })
     await expect(row.getByLabel('Repeats weekly')).toBeVisible()
 
@@ -56,7 +56,7 @@ test.describe('Recurring tasks', () => {
     await expect(dialog).not.toBeVisible({ timeout: 8_000 })
 
     await page.goto('/next-actions')
-    const row = page.locator('li', { hasText: task.title })
+    const row = page.locator('li', { hasText: task.title }).filter({ visible: true })
     await expect(row).toBeVisible({ timeout: 8_000 })
 
     await page.locator(`button[aria-label='Mark "${task.title}" as done']`).click()

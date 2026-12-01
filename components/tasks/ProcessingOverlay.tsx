@@ -443,7 +443,7 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
       {/* Panel */}
       <div
         ref={panelRef}
-        className="relative glass-card w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto animate-slide-up"
+        className="relative glass-card w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto animate-slide-up"
         role="dialog"
         aria-modal="true"
         aria-labelledby="processing-dialog-title"
@@ -561,18 +561,18 @@ function YesNo({
   disabled?: boolean
 }) {
   return (
-    <div className="flex gap-3">
+    <div className="flex flex-col sm:flex-row gap-3">
       <button
         onClick={onYes}
         disabled={disabled}
-        className="flex-1 py-3 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/20 text-indigo-300 hover:text-indigo-200 text-sm font-medium transition-all duration-150 disabled:opacity-50"
+        className="flex-1 px-4 py-3 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/20 text-indigo-300 hover:text-indigo-200 text-sm font-medium transition-all duration-150 disabled:opacity-50"
       >
         {yesLabel}
       </button>
       <button
         onClick={onNo}
         disabled={disabled}
-        className="flex-1 py-3 rounded-xl border text-sm font-medium transition-all duration-150 disabled:opacity-50"
+        className="flex-1 px-4 py-3 rounded-xl border text-sm font-medium transition-all duration-150 disabled:opacity-50"
         style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-default)', color: 'var(--text-secondary)' }}
       >
         {noLabel}

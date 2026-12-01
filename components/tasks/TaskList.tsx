@@ -1,13 +1,14 @@
 'use client'
 
-import { useOptimistic, useTransition, useState, useCallback } from 'react'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { useState, useCallback } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { cn } from '@/lib/utils/cn'
 import type { Task } from '@/lib/types'
 import { markTaskDone } from '@/lib/actions/tasks'
 import { TaskCard } from './TaskCard'
 import { TaskDetailOverlay } from './TaskDetailOverlay'
-import { EmptyState } from '@/components/ui'
+import { EmptyState, Toast } from '@/components/ui'
+import { useDeferredDone, UNDO_WINDOW_MS } from '@/lib/hooks/useDeferredDone'
 
 export type TaskWithProject = Task & {
   projects: { title: string } | null
@@ -28,7 +29,7 @@ export function TaskList({
   emptyDescription = 'Enjoy the calm — nothing left to do right now.',
   emptyIcon = '⚡',
 }: TaskListProps) {
-  const [, startTransition] = useTransition()
+  const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const activeContext = searchParams.get('context')
@@ -47,12 +48,13 @@ export function TaskList({
     [pathname, searchParams]
   )
 
-  const [optimisticTasks, applyOptimistic] = useOptimistic(
-    tasks,
-    (state: TaskWithProject[], taskId: string) => state.filter((t) => t.id !== taskId)
+  const [saveError, setSaveError] = useState(false)
+  // Ticked at once, 5 s to undo, then saved (see useDeferredDone)
+  const done = useDeferredDone(
+    (id) => markTaskDone(id).then(() => router.refresh()),
+    () => setSaveError(true)
   )
-
-  const [completingId, setCompletingId] = useState<string | null>(null)
+  const optimisticTasks = tasks.filter((t) => !done.isHidden(t.id))
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null)
 
   // Derive unique contexts from the full (non-optimistic) list so chips don't flicker
@@ -63,20 +65,6 @@ export function TaskList({
     activeContext !== null
       ? optimisticTasks.filter((t) => t.contexts.includes(activeContext))
       : optimisticTasks
-
-  /** Step 1: trigger the CSS animation — don't remove yet */
-  function handleComplete(task: TaskWithProject) {
-    setCompletingId(task.id)
-  }
-
-  /** Step 2: called by onAnimationEnd — now actually remove and persist */
-  function handleCompletionEnd(task: TaskWithProject) {
-    setCompletingId(null)
-    startTransition(async () => {
-      applyOptimistic(task.id)
-      await markTaskDone(task.id)
-    })
-  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -116,13 +104,26 @@ export function TaskList({
               task={task}
               projectTitle={task.projects?.title ?? null}
               userContexts={userContexts}
-              onComplete={() => handleComplete(task)}
-              isCompleting={completingId === task.id}
-              onAnimationEnd={() => handleCompletionEnd(task)}
+              onComplete={() => done.markDone(task)}
+              isChecked={done.isChecked(task.id)}
+              isCompleting={done.isLeaving(task.id)}
+              onAnimationEnd={() => done.hide(task.id)}
               onTitleClick={() => setDetailTaskId(task.id)}
             />
           ))}
         </ul>
+      )}
+
+      {done.toast ? (
+        <Toast
+          key={done.toast.id}
+          message={`Done: "${done.toast.title.length > 40 ? done.toast.title.slice(0, 40) + '…' : done.toast.title}"`}
+          onUndo={done.undo}
+          onDismiss={done.dismissToast}
+          duration={UNDO_WINDOW_MS}
+        />
+      ) : saveError && (
+        <Toast message="Could not mark it done. Please retry." onDismiss={() => setSaveError(false)} duration={8000} />
       )}
 
       {/* Task detail slide-over */}
