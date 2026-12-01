@@ -63,7 +63,9 @@ export function AssistantCard(props: AssistantCardProps) {
       <Row
         icon={<MessageSquare className="w-4 h-4" aria-hidden="true" />}
         title="Google Chat as a source"
-        description="Lets your assistant read your Google Chat conversations (read-only) and capture action items into the Inbox."
+        description={props.chatAvailable || props.chatConnected
+          ? 'Lets your assistant read your Google Chat conversations (read-only) and capture action items into the Inbox.'
+          : 'Reading Chat through time24 is in private testing.'}
       >
         {props.chatConnected ? (
           <div className="flex items-center justify-between gap-3">
@@ -77,7 +79,7 @@ export function AssistantCard(props: AssistantCardProps) {
           <a href="/api/google-chat/auth" className="btn-glass !w-auto shrink-0 !px-3 !py-2 text-sm self-start">Connect Google Chat</a>
         ) : (
           <p className="text-xs leading-relaxed max-w-md" style={{ color: 'var(--text-secondary)' }}>
-            Reading Chat through time24 is in private testing. Until it opens, turn on your assistant&apos;s own
+            Until it opens, turn on your assistant&apos;s own
             Google Chat connector next to time24 (in Claude: Settings → Connectors → Google Chat). Your assistant
             reads Chat there and adds the action items it finds to your time24 Inbox.
           </p>
