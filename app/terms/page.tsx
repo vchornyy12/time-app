@@ -1,236 +1,138 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Logo } from '@/components/ui'
+import { LegalShell, Section } from '@/components/legal/LegalShell'
+import { CONTROLLER, PRIVACY_EMAIL } from '@/lib/legal/controller'
 
 export const metadata: Metadata = {
-  title: 'Terms of Service — time24',
-  description: 'Terms of Service for time24, a GTD-based task management application.',
+  title: 'Terms of Service',
+  description: 'The terms for using time24: who provides it, your account, your content, AI assistants and integrations, liability and governing law.',
+  alternates: { canonical: '/terms' },
 }
 
-const EFFECTIVE_DATE = 'March 4, 2026'
-const CONTACT_EMAIL = 'vchornyy12@gmail.com'
-const APP_NAME = 'time24'
+const mail = (
+  <a href={`mailto:${PRIVACY_EMAIL}`} className="text-[#3ECF8E] hover:underline">{PRIVACY_EMAIL}</a>
+)
 
 export default function TermsPage() {
   return (
-    <div
-      className="min-h-screen bg-[#181818] text-zinc-100"
-      style={{ '--text-primary': '#f4f4f5' } as React.CSSProperties}
-    >
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-[#181818] border-b border-white/10">
-        <div className="max-w-3xl mx-auto px-6 h-14 flex items-center justify-between">
-          <Link href="/">
-            <Logo size="md" />
-          </Link>
-          <Link
-            href="/"
-            className="text-sm text-zinc-400 hover:text-zinc-100 transition-colors"
-          >
-            ← Back to Home
-          </Link>
-        </div>
-      </header>
+    <LegalShell title="Terms of Service">
+      <Section title="1. Who provides time24">
+        <p>
+          time24 (the &ldquo;Service&rdquo;) is provided by <strong className="text-zinc-100">{CONTROLLER.name}</strong>,{' '}
+          {CONTROLLER.address} (&ldquo;we&rdquo;, &ldquo;us&rdquo;). Contact: {mail}.
+        </p>
+        <p>
+          By creating an account or using the Service you agree to these Terms. Our{' '}
+          <Link href="/privacy" className="text-[#3ECF8E] hover:underline">Privacy Policy</Link>{' '}
+          explains how we handle personal data.
+        </p>
+      </Section>
 
-      {/* Content */}
-      <main className="max-w-3xl mx-auto px-6 py-16">
-        <div className="mb-10">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#3ECF8E] mb-3">
-            Legal
-          </p>
-          <h1 className="text-4xl font-bold text-zinc-100 mb-3">Terms of Service</h1>
-          <p className="text-sm text-zinc-500">Effective date: {EFFECTIVE_DATE}</p>
-        </div>
+      <Section title="2. The Service">
+        <p>
+          time24 is a personal task manager built on the Getting Things Done methodology. You can
+          capture, process and organise tasks, projects and notes; review them weekly; keep a Success
+          Diary; and, if you choose, connect Google Calendar, Google Chat and AI assistants such as
+          Claude or ChatGPT. The Service is in public beta and is currently free. Features may change
+          while we improve it.
+        </p>
+      </Section>
 
-        <div className="flex flex-col gap-10 text-zinc-300 leading-relaxed">
+      <Section title="3. Who can use it">
+        <p>
+          You must be at least 16 years old. You confirm that the information you give us is
+          accurate.
+        </p>
+      </Section>
 
-          <Section title="1. Acceptance of Terms">
-            <p>
-              By accessing or using {APP_NAME} (the &ldquo;Service&rdquo;), you agree to be bound
-              by these Terms of Service (&ldquo;Terms&rdquo;). If you do not agree, do not use the
-              Service. These Terms apply to all visitors, registered users, and anyone else who
-              accesses the Service.
-            </p>
-          </Section>
+      <Section title="4. Your account">
+        <ul className="list-disc list-inside flex flex-col gap-1.5 text-zinc-400">
+          <li>Keep your sign-in details safe; you are responsible for activity in your account.</li>
+          <li>Tell us at {mail} if you suspect someone else has access.</li>
+          <li>You can download your data and delete your account at any time in Settings.</li>
+        </ul>
+      </Section>
 
-          <Section title="2. Description of Service">
-            <p>
-              {APP_NAME} is a personal task management application built around the Getting Things
-              Done (GTD) methodology. It allows you to capture, process, and organise tasks,
-              projects, and notes, with an optional integration with Google Calendar.
-            </p>
-          </Section>
+      <Section title="5. Acceptable use">
+        <p>Do not use the Service to:</p>
+        <ul className="list-disc list-inside flex flex-col gap-1.5 text-zinc-400">
+          <li>break the law or infringe anyone&apos;s rights;</li>
+          <li>try to access other users&apos; data or our systems without permission;</li>
+          <li>upload malware or anything meant to cause harm;</li>
+          <li>scrape or overload the Service, or use it to send spam;</li>
+          <li>resell the Service without our written agreement;</li>
+          <li>impersonate another person.</li>
+        </ul>
+      </Section>
 
-          <Section title="3. Eligibility">
-            <p>
-              You must be at least 13 years old to use the Service. By using the Service, you
-              represent that you meet this requirement and that the information you provide is
-              accurate and complete.
-            </p>
-          </Section>
+      <Section title="6. Your content">
+        <p>
+          Everything you create stays yours. You give us a limited licence to store and process it
+          only as needed to run the Service for you. You are responsible for the content you add,
+          including information about other people: only capture what you are allowed to use.
+        </p>
+      </Section>
 
-          <Section title="4. User Accounts">
-            <ul className="list-disc list-inside flex flex-col gap-1.5 text-zinc-400">
-              <li>
-                You are responsible for maintaining the confidentiality of your account credentials.
-              </li>
-              <li>
-                You are responsible for all activity that occurs under your account.
-              </li>
-              <li>
-                You must notify us immediately at{' '}
-                <a href={`mailto:${CONTACT_EMAIL}`} className="text-[#3ECF8E] hover:underline">
-                  {CONTACT_EMAIL}
-                </a>{' '}
-                if you suspect unauthorised access to your account.
-              </li>
-              <li>
-                We reserve the right to suspend or terminate accounts that violate these Terms.
-              </li>
-            </ul>
-          </Section>
+      <Section title="7. AI assistants and other integrations">
+        <p>
+          Integrations are optional. When you connect Google services or an AI assistant, you also
+          use that provider&apos;s service under its own terms, and you instruct us to exchange the
+          data described in the Privacy Policy with it. An AI assistant can add items to your Inbox,
+          read your lists and propose changes; it cannot change or delete your tasks without your
+          approval. AI output can be wrong: review what it captures and proposes. We are not
+          responsible for third-party services, their availability or what they do with data you
+          send them.
+        </p>
+      </Section>
 
-          <Section title="5. Acceptable Use">
-            <p>You agree not to use the Service to:</p>
-            <ul className="list-disc list-inside mt-2 flex flex-col gap-1.5 text-zinc-400">
-              <li>Violate any applicable law or regulation.</li>
-              <li>Attempt to gain unauthorised access to other users&apos; data or our systems.</li>
-              <li>Upload or transmit malicious code, viruses, or any software intended to harm.</li>
-              <li>Scrape, crawl, or data-mine the Service without our written consent.</li>
-              <li>
-                Resell, sublicense, or exploit the Service or any part of it for commercial purposes
-                without a separate written agreement.
-              </li>
-              <li>Impersonate any person or entity.</li>
-            </ul>
-          </Section>
+      <Section title="8. Our rights">
+        <p>
+          The Service, its software and design belong to us and our licensors. These Terms do not
+          give you rights to our name or logo.
+        </p>
+      </Section>
 
-          <Section title="6. User Content">
-            <p>
-              You retain ownership of all tasks, notes, and other content you create in the Service
-              (&ldquo;User Content&rdquo;). By using the Service, you grant us a limited,
-              non-exclusive licence to store and process your User Content solely as necessary to
-              provide the Service to you.
-            </p>
-            <p>
-              You are solely responsible for the legality and appropriateness of your User Content.
-              We do not review User Content and have no obligation to do so.
-            </p>
-          </Section>
+      <Section title="9. No warranty">
+        <p>
+          The Service is free and in beta, and is provided &ldquo;as is&rdquo;. We work to keep it
+          available and your data safe, but we cannot promise it will be uninterrupted or error-free.
+          Keep your own copy of anything critical; the export in Settings makes that easy.
+        </p>
+      </Section>
 
-          <Section title="7. Third-Party Integrations">
-            <p>
-              The Service may integrate with third-party services such as Google Calendar. Your
-              use of those integrations is additionally governed by the respective third party&apos;s
-              terms of service and privacy policies. We are not responsible for the availability,
-              accuracy, or acts of third-party services.
-            </p>
-          </Section>
+      <Section title="10. Liability">
+        <p>
+          To the extent the law allows, we are not liable for indirect or consequential loss, or for
+          loss of data or profit, and our total liability is limited to USD 10, since the Service is
+          free. Nothing in these Terms limits liability that cannot be limited by law, such as for
+          intent or gross negligence, or your mandatory rights as a consumer.
+        </p>
+      </Section>
 
-          <Section title="8. Intellectual Property">
-            <p>
-              All rights, title, and interest in and to the Service (excluding User Content),
-              including its software, design, and documentation, are and remain the exclusive
-              property of {APP_NAME} and its licensors. These Terms do not grant you any right
-              to use our trademarks, logos, or brand features.
-            </p>
-          </Section>
+      <Section title="11. Ending the agreement">
+        <p>
+          You can stop at any time by deleting your account in Settings. Your data is then deleted
+          as described in the Privacy Policy (backups within 30 days). We may suspend or close an
+          account that seriously or repeatedly breaks these Terms; where reasonable we will warn you
+          first and let you export your data.
+        </p>
+      </Section>
 
-          <Section title='9. Disclaimer of Warranties — "As-Is" Software'>
-            <p>
-              THE SERVICE IS PROVIDED <strong className="text-zinc-100">&ldquo;AS IS&rdquo;</strong>{' '}
-              AND{' '}
-              <strong className="text-zinc-100">&ldquo;AS AVAILABLE&rdquo;</strong> WITHOUT
-              WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
-              WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, OR
-              NON-INFRINGEMENT.
-            </p>
-            <p>
-              We do not warrant that the Service will be uninterrupted, error-free, or free of
-              harmful components, or that any defects will be corrected. You use the Service at
-              your own risk. We strongly recommend maintaining your own backups of critical data.
-            </p>
-          </Section>
+      <Section title="12. Law and disputes">
+        <p>
+          These Terms are governed by the law of Ukraine. If you are a consumer in the EU or
+          elsewhere, you also keep the protection of the mandatory laws of the country where you
+          live, and you may bring a claim in its courts.
+        </p>
+      </Section>
 
-          <Section title="10. Limitation of Liability">
-            <p>
-              TO THE FULLEST EXTENT PERMITTED BY APPLICABLE LAW, {APP_NAME.toUpperCase()} AND ITS
-              OFFICERS, DIRECTORS, EMPLOYEES, AND AGENTS SHALL NOT BE LIABLE FOR ANY INDIRECT,
-              INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, INCLUDING LOSS OF DATA,
-              PROFITS, OR GOODWILL, ARISING OUT OF OR IN CONNECTION WITH YOUR USE OF OR INABILITY
-              TO USE THE SERVICE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
-            </p>
-            <p>
-              OUR TOTAL LIABILITY FOR ANY CLAIM ARISING FROM THESE TERMS OR THE SERVICE SHALL NOT
-              EXCEED THE GREATER OF (A) THE AMOUNT YOU PAID US IN THE 12 MONTHS PRECEDING THE
-              CLAIM, OR (B) USD $10.
-            </p>
-          </Section>
-
-          <Section title="11. Termination">
-            <p>
-              You may stop using the Service and delete your account at any time from the Settings
-              page. Upon deletion, your data is permanently removed from our systems (subject to
-              retention required by law or legitimate business needs not exceeding 30 days).
-            </p>
-            <p>
-              We may suspend or terminate your access to the Service at any time, with or without
-              notice, if we reasonably believe you have violated these Terms. Sections 8, 9, 10,
-              and 12 survive termination.
-            </p>
-          </Section>
-
-          <Section title="12. Governing Law">
-            <p>
-              These Terms shall be governed by and construed in accordance with the laws of the
-              jurisdiction in which {APP_NAME} is established, without regard to its conflict of
-              law provisions. Any disputes shall be resolved in the competent courts of that
-              jurisdiction.
-            </p>
-          </Section>
-
-          <Section title="13. Changes to These Terms">
-            <p>
-              We may update these Terms from time to time. We will notify registered users by email
-              and update the effective date above at least 14 days before material changes take
-              effect. Continued use of the Service after the effective date constitutes acceptance
-              of the revised Terms.
-            </p>
-          </Section>
-
-          <Section title="14. Contact">
-            <p>
-              Questions about these Terms? Contact us at{' '}
-              <a href={`mailto:${CONTACT_EMAIL}`} className="text-[#3ECF8E] hover:underline">
-                {CONTACT_EMAIL}
-              </a>
-              .
-            </p>
-          </Section>
-
-        </div>
-
-        {/* Footer nav */}
-        <div className="mt-16 pt-8 border-t border-white/10 flex items-center justify-between">
-          <Link href="/" className="text-sm text-zinc-400 hover:text-zinc-100 transition-colors">
-            ← Back to Home
-          </Link>
-          <Link href="/privacy" className="text-sm text-zinc-400 hover:text-zinc-100 transition-colors">
-            Privacy Policy →
-          </Link>
-        </div>
-      </main>
-    </div>
-  )
-}
-
-// ─── Layout helper ───────────────────────────────────────────────────────────
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold text-zinc-100">{title}</h2>
-      <div className="flex flex-col gap-3">{children}</div>
-    </section>
+      <Section title="13. Changes">
+        <p>
+          If we change these Terms in a meaningful way, we update the date above and ask you to
+          review and accept them the next time you open the app. If you do not agree, you can export
+          your data and delete your account.
+        </p>
+      </Section>
+    </LegalShell>
   )
 }

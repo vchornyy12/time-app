@@ -5,9 +5,10 @@ export function contentSecurityPolicy(nonce: string, supabaseUrl: string, develo
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? " 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: ${origin}`,
+    // Microsoft Clarity, loaded only after analytics consent (components/consent).
+    `img-src 'self' data: blob: ${origin} https://*.clarity.ms https://c.bing.com`,
     "font-src 'self'",
-    `connect-src 'self' ${origin} ${socketOrigin}${development ? ' ws://localhost:* ws://127.0.0.1:*' : ''}`,
+    `connect-src 'self' ${origin} ${socketOrigin} https://*.clarity.ms https://c.bing.com${development ? ' ws://localhost:* ws://127.0.0.1:*' : ''}`,
     "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'", "frame-src 'none'",
     ...(!development ? ['upgrade-insecure-requests'] : []),
   ].join('; ')

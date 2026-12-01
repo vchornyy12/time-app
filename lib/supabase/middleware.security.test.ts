@@ -48,3 +48,35 @@ describe('crawler files',()=>{
     expect(response.headers.get('location')).toBeNull()
   })
 })
+describe('public by default',()=>{
+  it('lets an unknown address through so Next renders a 404',async()=>{
+    mocks.getUser.mockResolvedValue({data:{user:null}})
+    const response=await updateSession(new NextRequest('https://app.test/no-such-page'))
+    expect(response.headers.get('location')).toBeNull()
+  })
+  it.each(['/inbox','/settings/x','/api/export'])('sends a signed-out visitor from %s to /login',async(path)=>{
+    mocks.getUser.mockResolvedValue({data:{user:null}})
+    const response=await updateSession(new NextRequest(`https://app.test${path}`))
+    expect(response.headers.get('location')).toBe('https://app.test/login')
+  })
+  it('does not treat a lookalike prefix as protected',async()=>{
+    mocks.getUser.mockResolvedValue({data:{user:null}})
+    const response=await updateSession(new NextRequest('https://app.test/inboxes-guide'))
+    expect(response.headers.get('location')).toBeNull()
+  })
+})
+describe('terms consent gate',()=>{
+  it('sends a user who has not accepted the current terms to /consent with the way back',async()=>{
+    const response=await updateSession(new NextRequest('https://app.test/next-actions?context=%40home'))
+    expect(response.headers.get('location')).toBe('https://app.test/consent?next=%2Fnext-actions%3Fcontext%3D%2540home')
+  })
+  it('lets a user who accepted the current terms through, and never gates APIs or public pages',async()=>{
+    const {TERMS_VERSION}=await import('@/lib/legal/terms')
+    mocks.getUser.mockResolvedValue({data:{user:{id:'u',app_metadata:{terms_version:TERMS_VERSION}}}})
+    expect((await updateSession(new NextRequest('https://app.test/inbox'))).headers.get('location')).toBeNull()
+    mocks.getUser.mockResolvedValue({data:{user:{id:'u',app_metadata:{}}}})
+    expect((await updateSession(new NextRequest('https://app.test/api/export'))).headers.get('location')).toBeNull()
+    expect((await updateSession(new NextRequest('https://app.test/privacy'))).headers.get('location')).toBeNull()
+    expect((await updateSession(new NextRequest('https://app.test/consent'))).headers.get('location')).toBeNull()
+  })
+})

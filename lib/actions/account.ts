@@ -6,6 +6,7 @@ import { getGoogleIntegration } from '@/lib/google/integration'
 import { deleteUserAttachments } from '@/lib/storage/delete-user-files'
 import { revokeGoogleToken } from '@/lib/google/revoke'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getAssistantSecret } from '@/lib/assistant/secrets'
 
 export async function signOut(): Promise<void> {
   const { supabase } = await authedClient()
@@ -40,6 +41,13 @@ export async function deleteAccount(
   } catch {
     return { error: 'Could not finish account cleanup. Your account is still active; please retry.' }
   }
+  // Google Chat grant (assistant source): best effort only. Revoking the refresh
+  // token ends the whole grant; a failure never blocks deletion, and the Vault
+  // secret itself is removed by the assistant_integrations cleanup trigger.
+  try {
+    const chatToken = await getAssistantSecret(user.id, 'chat')
+    if (chatToken) await revokeGoogleToken(chatToken)
+  } catch {}
   // Auth deletion cascades all public rows in one database transaction. Do not
   // erase tasks before this succeeds. External cleanup is retryable, not atomic.
   const { error: adminError } = await admin.auth.admin.deleteUser(user.id)

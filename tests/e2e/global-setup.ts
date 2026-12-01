@@ -40,7 +40,13 @@ setup('authenticate', async ({ page }) => {
   // "Password" as a substring, which trips strict mode without it.
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).toHaveURL(/\/inbox/, { timeout: 15_000 })
+  // The test account accepts the current Terms the first time it meets them.
+  await expect(page).toHaveURL(/\/(inbox|consent)/, { timeout: 15_000 })
+  if (page.url().includes('/consent')) {
+    await page.getByRole('checkbox').check()
+    await page.getByRole('button', { name: 'Agree and continue' }).click()
+    await expect(page).toHaveURL(/\/inbox/, { timeout: 15_000 })
+  }
 
   // Suppress the first-run onboarding modal (WelcomeModal) for all tests.
   // It opens whenever localStorage lacks this key — i.e. in every fresh
@@ -48,6 +54,8 @@ setup('authenticate', async ({ page }) => {
   // dialog in strict-mode getByRole('dialog') lookups. Seeding the key here
   // persists it via storageState for every test context.
   await page.evaluate(() => localStorage.setItem('gtd_onboarding_v2', 'true'))
+  // Answer the analytics banner once so it never covers controls in tests.
+  await page.context().addCookies([{ name: 't24_analytics', value: 'denied', url: page.url() }])
 
   await page.context().storageState({ path: authFile })
 })

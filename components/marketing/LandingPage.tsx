@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { CookieSettingsButton } from '@/components/consent/CookieConsent'
+import { CONTROLLER, PRIVACY_EMAIL } from '@/lib/legal/controller'
 import {
   Zap, Brain, Target, Lock, ShieldCheck, Database, Globe,
   BookOpen, Sparkles, CalendarCheck, Layers,
@@ -140,8 +142,7 @@ function AppMockup() {
 
       {/* Capture bar */}
       <div className="border-t border-white/10 px-4 py-2.5 flex items-center gap-2">
-        <span className="text-xs text-zinc-300 flex-1">Quick capture...</span>
-        <span className="text-xs text-zinc-300 border border-white/10 rounded px-1 py-0.5">⌘K</span>
+        <span className="text-xs text-zinc-300 flex-1">Capture anything...</span>
       </div>
     </div>
   )
@@ -177,8 +178,9 @@ function HeroSection() {
           </h1>
 
           <p className="text-zinc-200 text-lg leading-relaxed">
-            A modern, distraction-free task manager built strictly on the Getting Things Done
-            methodology. Capture everything. Process ruthlessly. Act with clarity.
+            time24 is a free GTD task manager built strictly on David Allen&apos;s Getting Things
+            Done method. Capture everything, decide what each item means, and let Claude or ChatGPT
+            bring in action items from your email and meetings.
           </p>
 
           <ul className="flex flex-col gap-2">
@@ -237,7 +239,6 @@ function StatsBar({ stats }: { stats: LandingStats | null }) {
   // Real counts only; if they could not be loaded, show nothing rather than a made-up number
   if (!stats) return null
   const items = [
-    { value: `${formatStat(stats.userCount)}+`, label: 'Beta Users' },
     { value: `${formatStat(stats.taskCount)}+`, label: 'Tasks Processed' },
     { value: '100%', label: 'Free during beta' },
   ]
@@ -398,13 +399,13 @@ const featuresRow1 = [
     icon: Zap,
     title: 'Quick Capture',
     description:
-      'Brain-dump anything instantly - text, notes, or file attachments. Everything lands in your inbox via ⌘K. Nothing gets lost.',
+      'Brain-dump anything instantly - text, notes, or file attachments. The capture bar sits at the bottom of every screen, so everything lands in your Inbox. Nothing gets lost.',
   },
   {
     icon: Brain,
     title: 'Smart Processing Wizard',
     description:
-      'A 5-step guided decision tree forces every item to become an action, a project reference, or a delete. No more undifferentiated piles.',
+      'Five guided questions turn every item into a next action, a project, a calendar entry, something to wait for, or reference. No more undifferentiated piles.',
   },
   {
     icon: Target,
@@ -667,14 +668,14 @@ type ComparisonRow = {
 }
 
 const comparisonRows: ComparisonRow[] = [
+  { feature: 'Claude and ChatGPT connector (MCP)', time24: true, todoist: '✓ (Pro)', things3: false },
   { feature: 'Strict GTD Workflow (Capture → Process → Organize → Do)', time24: true, todoist: 'Partial', things3: 'Partial' },
   { feature: '5-Step Processing Wizard', time24: true, todoist: false, things3: false },
   { feature: 'Clarity Protocol (Worry → Action)', time24: true, todoist: false, things3: false },
   { feature: 'Success Diary / Logbook', time24: true, todoist: false, things3: false },
-  { feature: 'Weekly Review Ritual (guided)', time24: true, todoist: false, things3: true },
   { feature: 'Google Calendar Sync', time24: true, todoist: true, things3: false },
-  { feature: 'File Attachments', time24: true, todoist: '✓ (paid)', things3: true },
-  { feature: 'Price', time24: '100% Free (for now)', todoist: '$5/mo', things3: '$49 one-time' },
+  { feature: 'Price', time24: 'Free during beta', todoist: 'Free plan; Pro $5/mo yearly', things3: '$49.99 Mac, $9.99 iPhone, one-time' },
+  { feature: 'Platforms', time24: 'Web, Android (early access)', todoist: 'All major platforms', things3: 'Apple devices only' },
 ]
 
 function CellValue({ value }: { value: boolean | string }) {
@@ -693,6 +694,11 @@ function ComparisonTable() {
         <h2 className="text-3xl font-bold text-zinc-100">Built for GTD. Not adapted for it.</h2>
       </div>
 
+      <p className="text-center text-xs text-zinc-400 -mt-8 mb-8">
+        Competitor details checked December 2026. Full comparisons:{' '}
+        <Link href="/compare/todoist" className="underline hover:text-zinc-200">time24 vs Todoist</Link>,{' '}
+        <Link href="/compare/things" className="underline hover:text-zinc-200">time24 vs Things</Link>.
+      </p>
       <div>
         {/* Mobile: card list (time24 column only) */}
         <div className="sm:hidden flex flex-col divide-y divide-white/10 rounded-xl border border-white/10 overflow-hidden">
@@ -759,7 +765,7 @@ const featureChecklist = [
   'Analytics dashboard',
   'Global search (⌘K)',
   'Dark / light theme',
-  'Mobile responsive',
+  'Export your data (JSON, CSV)',
 ]
 
 function FeatureChecklistSection() {
@@ -773,7 +779,7 @@ function FeatureChecklistSection() {
         <span className="text-xs font-semibold uppercase tracking-widest text-[#3ECF8E]">
           Everything included
         </span>
-        <h2 className="text-3xl font-bold text-zinc-100">Already built. Already shipped.</h2>
+        <h2 className="text-3xl font-bold text-zinc-100">Everything you need, already included.</h2>
         <p className="text-zinc-300 max-w-xl">
           No waitlists. No paid tiers. The full system is available to every user, right now.
         </p>
@@ -797,6 +803,7 @@ function FeatureChecklistSection() {
             <Sparkles size={20} className="text-zinc-400" />
           </div>
           <div className="flex-1">
+            <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500 mb-1">Next on the roadmap</p>
             <div className="flex items-center gap-2 mb-1">
               <h3 className="font-semibold text-zinc-300">AI Task De-chunker</h3>
               <span className="text-[10px] font-medium uppercase tracking-widest text-zinc-400 border border-white/[0.06] rounded-full px-2.5 py-1">
@@ -830,12 +837,12 @@ const trustItems = [
   {
     icon: Database,
     label: 'Architecturally isolated',
-    description: "Every database query is scoped to your account. It's impossible to access someone else's data.",
+    description: 'Row-level security in the database limits every request to your own account.',
   },
   {
     icon: Globe,
     label: 'Private by default',
-    description: 'No ads. No analytics sold to third parties. Your tasks are not a product.',
+    description: 'No ads, no selling data. Optional analytics only with your OK, and never on your task text.',
   },
 ]
 
@@ -884,7 +891,7 @@ const faqs: FAQItem[] = [
   },
   {
     q: 'Is my data safe?',
-    a: "Every database query is scoped to your account. It's architecturally impossible to access another user's tasks - this is enforced at the database layer, not just in application code. Sign in with Google, or with email and a password that is stored only as a secure hash.",
+    a: "Row-level security in the database limits every request to your own account, so this is enforced in the database itself, not only in application code. Integration tokens are stored encrypted. Sign in with Google, or with email and a password that is stored only as a secure hash. You can export everything as JSON or CSV, or delete your account, at any time in Settings.",
   },
   {
     q: 'Does time24 work with Claude or ChatGPT?',
@@ -1005,6 +1012,28 @@ function FinalCTASection() {
   )
 }
 
+// ─── Maker ───────────────────────────────────────────────────────────────────
+
+function MakerSection() {
+  return (
+    <section id="about" className="max-w-3xl mx-auto px-6 py-12 sm:py-16 border-t border-white/10">
+      <h2 className="text-2xl font-bold text-zinc-100 mb-4">Who makes time24</h2>
+      <p className="text-zinc-300 leading-relaxed">
+        I&apos;m Volodymyr Chornyi, a project manager with a technical background. My job is
+        turning messy pain points into working solutions, and task apps kept leaving me with long
+        lists and no decisions. So I built the GTD system I wanted, and I use time24 every day at
+        work. It helped me, so I&apos;m sharing it. Questions and ideas are welcome.
+      </p>
+      <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <a href="https://github.com/vchornyy12" target="_blank" rel="noopener noreferrer" className="text-[#3ECF8E] hover:underline">
+          GitHub: vchornyy12
+        </a>
+        <a href={`mailto:${PRIVACY_EMAIL}`} className="text-[#3ECF8E] hover:underline">{PRIVACY_EMAIL}</a>
+      </div>
+    </section>
+  )
+}
+
 // ─── Footer ──────────────────────────────────────────────────────────────────
 
 function LandingFooter() {
@@ -1013,14 +1042,30 @@ function LandingFooter() {
       <div className="max-w-6xl mx-auto px-6 py-8 flex flex-wrap items-center justify-between gap-4">
         <Logo size="sm" />
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <Link href="/guides/gtd" className="inline-flex min-h-11 items-center text-xs text-zinc-300 hover:text-zinc-100 transition-colors">
+            What is GTD
+          </Link>
+          <Link href="/guides/weekly-review" className="inline-flex min-h-11 items-center text-xs text-zinc-300 hover:text-zinc-100 transition-colors">
+            Weekly Review guide
+          </Link>
+          <Link href="/integrations/claude-chatgpt" className="inline-flex min-h-11 items-center text-xs text-zinc-300 hover:text-zinc-100 transition-colors">
+            Claude & ChatGPT
+          </Link>
+          <Link href="/compare/todoist" className="inline-flex min-h-11 items-center text-xs text-zinc-300 hover:text-zinc-100 transition-colors">
+            vs Todoist
+          </Link>
+          <Link href="/compare/things" className="inline-flex min-h-11 items-center text-xs text-zinc-300 hover:text-zinc-100 transition-colors">
+            vs Things
+          </Link>
           <Link href="/privacy" className="inline-flex min-h-11 items-center text-xs text-zinc-300 hover:text-zinc-100 transition-colors">
             Privacy Policy
           </Link>
           <Link href="/terms" className="inline-flex min-h-11 items-center text-xs text-zinc-300 hover:text-zinc-100 transition-colors">
             Terms of Service
           </Link>
+          <CookieSettingsButton className="inline-flex min-h-11 items-center text-xs text-zinc-300 hover:text-zinc-100 transition-colors" />
           <p className="text-xs text-zinc-300">
-            &copy; {new Date().getFullYear()} time24. All rights reserved.
+            &copy; {new Date().getFullYear()} {CONTROLLER.shortName}
           </p>
         </div>
       </div>
@@ -1031,6 +1076,8 @@ function LandingFooter() {
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 // ─── Structured data ─────────────────────────────────────────────────────────
+
+const MAKER = { '@type': 'Person', name: 'Volodymyr Chornyi', url: 'https://github.com/vchornyy12', jobTitle: 'Project manager' }
 
 function StructuredData() {
   const data = [
@@ -1044,6 +1091,8 @@ function StructuredData() {
       description:
         'A Getting Things Done (GTD) task manager with a guided processing wizard, weekly review, Google Calendar sync, and a Claude and ChatGPT connector (MCP) for capturing action items.',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      author: MAKER,
+      publisher: { '@type': 'Organization', name: 'time24', url: 'https://time24.pro', logo: 'https://time24.pro/icon' },
     },
     {
       '@context': 'https://schema.org',
@@ -1084,6 +1133,7 @@ export function LandingPage({ stats }: { stats: LandingStats | null }) {
         <FeatureChecklistSection />
         <TrustBanner />
         <FAQSection />
+        <MakerSection />
         <MobileAppSection />
         <FinalCTASection />
       </main>

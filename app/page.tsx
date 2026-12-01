@@ -6,7 +6,7 @@ import { getLandingStats } from '@/lib/stats'
 
 const TITLE = 'time24 — GTD Task Manager That Works with Claude and ChatGPT'
 const DESCRIPTION =
-  'Free Getting Things Done app: capture everything, process each item with a guided wizard, and let Claude or ChatGPT add action items from email, meetings and chat to your Inbox.'
+  'Free GTD app: process every item with a guided wizard, and let Claude or ChatGPT add action items from email, meetings and chat to your Inbox.'
 
 export const metadata: Metadata = {
   // Absolute: skip the "%s | time24" template so the brand is not repeated

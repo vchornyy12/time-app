@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
+import { TERMS_COOKIE, TERMS_VERSION } from '@/lib/legal/terms'
 import Link from 'next/link'
 import { Loader2, Eye, EyeOff, Check, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -49,6 +50,7 @@ export default function RegisterPage() {
     setLoading(true)
     setError(null)
 
+    rememberTermsAcceptance()
     const supabase = createClient()
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -75,6 +77,7 @@ export default function RegisterPage() {
     setGoogleLoading(true)
     setError(null)
 
+    rememberTermsAcceptance()
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -125,10 +128,10 @@ export default function RegisterPage() {
           checked={agreed}
           onChange={(e) => setAgreed(e.target.checked)}
           className="mt-0.5 h-4 w-4 rounded border accent-[#3ECF8E] cursor-pointer shrink-0"
-          aria-label="Agree to Terms of Service and Privacy Policy"
+          aria-label="I am at least 16 and agree to the Terms of Service and Privacy Policy"
         />
         <span className="text-sm leading-snug" style={{ color: 'var(--text-tertiary)' }}>
-          I agree to the{' '}
+          I am at least 16 years old and I agree to the{' '}
           <Link href="/terms" className="underline transition-colors" style={{ color: 'var(--text-secondary)' }}>
             Terms of Service
           </Link>{' '}
@@ -269,4 +272,9 @@ function GoogleIcon() {
       />
     </svg>
   )
+}
+
+/** Lets /auth/callback record the acceptance once the account exists. */
+function rememberTermsAcceptance() {
+  document.cookie = `${TERMS_COOKIE}=${TERMS_VERSION}; path=/; max-age=86400; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`
 }

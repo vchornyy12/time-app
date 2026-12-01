@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { createClient, getUser } from '@/lib/supabase/server'
 import { GoogleCalendarCard } from '@/components/settings/GoogleCalendarCard'
 import { AccountCard } from '@/components/settings/AccountCard'
+import { DataExportCard } from '@/components/settings/DataExportCard'
 import { AIAssistantsCard } from '@/components/settings/AIAssistantsCard'
 import { headers } from 'next/headers'
 import { mcpEnabled } from '@/lib/mcp/auth'
@@ -99,6 +100,9 @@ export default async function SettingsPage({ searchParams }: PageProps) {
         <h2 className="text-xs font-medium uppercase tracking-wide mb-3" style={{ color: 'var(--text-tertiary)' }}>
           Account
         </h2>
+        <div className="mb-4">
+          <DataExportCard />
+        </div>
         <AccountCard email={user.email ?? ''} />
       </section>
 

@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
+import { CookieConsent } from "@/components/consent/CookieConsent";
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -57,6 +58,7 @@ export default async function RootLayout({
       <body className={`${geistMono.variable} antialiased`}>
         <ThemeProvider nonce={nonce} attribute="class" defaultTheme="dark" enableSystem>
           {children}
+          <CookieConsent />
         </ThemeProvider>
       </body>
     </html>

@@ -1,6 +1,7 @@
 import { safeInternalPath } from '@/lib/utils/safe-internal-path'
 import { stripProviderCredentials } from './strip-provider-credentials'
 import { createServerClient } from '@supabase/ssr'
+import { hasAcceptedTerms } from '@/lib/legal/terms'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function updateSession(request: NextRequest, requestHeaders = new Headers(request.headers)) {
@@ -55,19 +56,29 @@ export async function updateSession(request: NextRequest, requestHeaders = new H
   }
 
   const pathname = request.nextUrl.pathname
-  const isPublicRoute = new Set([
-    '/', '/login', '/register', '/reset-password', '/update-password',
-    '/auth/callback', '/privacy', '/terms',
-    // Crawlers are never signed in: redirecting these to /login hides the site from search
-    '/robots.txt', '/sitemap.xml',
-  ]).has(pathname)
+  // Only app pages need a session. Everything else is public, so an unknown
+  // address gets a real 404 instead of a redirect to /login.
+  const isProtected = PROTECTED_PREFIXES.some((prefix) =>
+    pathname === prefix || pathname.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`)
+  )
 
-  if (!user && !isPublicRoute) {
+  if (!user && isProtected) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     url.search = ''
     // An AI connector sends the user to the consent page; bring them back after sign-in.
     if (pathname === '/oauth/consent') url.searchParams.set('next', `${pathname}${request.nextUrl.search}`)
+    return redirectWithCookies(url)
+  }
+
+  // Signed in but has not accepted the current Terms and Privacy Policy
+  // (Google sign-in from /login, or an account from before this version).
+  if (user && isProtected && !pathname.startsWith('/api/') && pathname !== '/consent'
+    && !hasAcceptedTerms(user.app_metadata)) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/consent'
+    url.search = ''
+    url.searchParams.set('next', `${pathname}${request.nextUrl.search}`)
     return redirectWithCookies(url)
   }
 
@@ -78,3 +89,10 @@ export async function updateSession(request: NextRequest, requestHeaders = new H
 
   return supabaseResponse
 }
+
+/** Pages and APIs that need a signed-in user. Anything else is public. */
+const PROTECTED_PREFIXES = [
+  '/inbox', '/next-actions', '/waiting-for', '/calendar', '/someday', '/notes', '/trash',
+  '/projects', '/weekly-review', '/analytics', '/settings', '/logbook', '/clarity',
+  '/consent', '/oauth/consent', '/api/',
+]

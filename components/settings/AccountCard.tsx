@@ -111,7 +111,7 @@ export function AccountCard({ email }: AccountCardProps) {
               <ul className="list-disc list-inside flex flex-col gap-0.5 mt-1 text-red-400/70">
                 <li>All your tasks, inbox items, and notes</li>
                 <li>All your projects and rough plans</li>
-                <li>Google Calendar connection and tokens</li>
+                <li>Google Calendar and Google Chat connections and tokens</li>
                 <li>All settings and preferences</li>
                 <li>Your account credentials</li>
               </ul>

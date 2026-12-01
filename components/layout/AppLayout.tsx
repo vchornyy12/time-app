@@ -31,7 +31,8 @@ export function AppLayout({ children, inboxCount, lastReviewDate, userEmail }: A
   }, [])
 
   return (
-    <div className="flex h-screen overflow-hidden" style={{ background: 'var(--bg-page)' }}>
+    // data-clarity-mask: analytics never sees task text, titles or email (Privacy Policy, section on cookies).
+    <div className="flex h-screen overflow-hidden" style={{ background: 'var(--bg-page)' }} data-clarity-mask="true">
       {/* Skip-to-main-content link — visible only on keyboard focus */}
       <a href="#main-content" className="skip-link">
         Skip to main content

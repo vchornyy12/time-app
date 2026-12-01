@@ -3,6 +3,8 @@ import { Logo } from '@/components/ui'
 
 export const metadata: Metadata = {
   title: 'Sign in',
+  // Sign-in screens are not search results.
+  robots: { index: false, follow: true },
 }
 
 export default function AuthLayout({

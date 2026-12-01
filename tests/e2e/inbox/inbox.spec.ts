@@ -49,7 +49,7 @@ test.describe('Inbox', () => {
 
   test('shows item count in heading area', async ({ page, captureTask }) => {
     const task = await captureTask('E2E test — count badge')
-    await expect(page.getByText(/\d+ items?/)).toBeVisible()
+    await expect(page.getByText(/^\d+ items?$/)).toBeVisible()
     await task.cleanup()
   })
 })

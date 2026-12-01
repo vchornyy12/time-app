@@ -28,11 +28,9 @@ export default async function TrashPage() {
       <div className="flex items-baseline justify-between mb-6">
         <div>
           <h1 className="text-2xl font-semibold gradient-heading">Trash</h1>
-          {tasks.length > 0 && (
-            <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
-              Items here are not permanently deleted yet
-            </p>
-          )}
+          <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
+            Items in Trash are deleted permanently after 30 days.
+          </p>
         </div>
         {tasks.length > 0 && (
           <span className="text-sm" style={{ color: 'var(--text-muted)' }}>
