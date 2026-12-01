@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { verifyGoogleOAuthState } from '@/lib/google/oauth-state'
 import { setAssistantSecret } from '@/lib/assistant/secrets'
 import { publicOrigin } from '@/lib/mcp/auth'
-import { CHAT_OAUTH_COOKIE } from '@/lib/google-chat/client'
+import { CHAT_OAUTH_COOKIE, chatSourceAllowed } from '@/lib/google-chat/client'
 
 const REQUIRED = [
   'https://www.googleapis.com/auth/chat.spaces.readonly',
@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   const pending = user ? verifyGoogleOAuthState(pendingCookie, searchParams.get('state'), user.id) : null
   if (!user || !pending) return NextResponse.redirect(`${settings}?error=invalid_state`)
+  if (!chatSourceAllowed(user.email)) return NextResponse.redirect(`${settings}?error=chat_not_available`)
   const code = searchParams.get('code')
   if (searchParams.get('error') || !code) return NextResponse.redirect(`${settings}?error=chat_auth_denied`)
 

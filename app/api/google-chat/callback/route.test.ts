@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import { createGoogleOAuthState } from '@/lib/google/oauth-state'
 import { CHAT_OAUTH_COOKIE } from '@/lib/google-chat/client'
@@ -18,10 +18,15 @@ const req = (state: string) => new NextRequest(`https://app.test/api/google-chat
 
 beforeEach(() => {
   vi.clearAllMocks(); mocks.jar.clear()
-  mocks.getUser.mockResolvedValue({ data: { user: { id: 'alice' } } })
+  mocks.getUser.mockResolvedValue({ data: { user: { id: 'alice', email: 'alice@example.com' } } })
   vi.stubGlobal('fetch', mocks.fetch)
+  vi.stubEnv('GOOGLE_CHAT_CLIENT_ID', 'id')
+  vi.stubEnv('GOOGLE_CHAT_CLIENT_SECRET', 'secret')
+  vi.stubEnv('GOOGLE_CHAT_ALLOWED_EMAILS', 'alice@example.com')
   delete process.env.APP_ORIGIN
 })
+
+afterEach(() => { vi.unstubAllEnvs() })
 
 describe('Google Chat callback', () => {
   it('rejects a forged state before contacting Google', async () => {
@@ -29,6 +34,15 @@ describe('Google Chat callback', () => {
     expect(res.headers.get('location')).toContain('error=invalid_state')
     expect(mocks.fetch).not.toHaveBeenCalled()
     expect(mocks.save).not.toHaveBeenCalled()
+  })
+
+  it('refuses accounts outside the Chat allowlist before contacting Google', async () => {
+    vi.stubEnv('GOOGLE_CHAT_ALLOWED_EMAILS', 'bob@example.com')
+    const pending = createGoogleOAuthState('alice', '/settings')
+    mocks.jar.set(CHAT_OAUTH_COOKIE, pending.cookie)
+    const res = await GET(req(pending.state))
+    expect(res.headers.get('location')).toContain('error=chat_not_available')
+    expect(mocks.fetch).not.toHaveBeenCalled()
   })
 
   it('stores the refresh token with PKCE and consumes the cookie', async () => {

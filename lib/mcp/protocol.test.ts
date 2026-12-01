@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { handleMessage, negotiateVersion } from './protocol'
 import { dedupeKey, TOOLS } from './tools'
 import type { ToolContext } from './tools'
@@ -21,15 +21,21 @@ function makeSupabase(result: { data: unknown; error: unknown } = { data: null, 
   return { client: query, calls, queue: (r: { data: unknown; error: unknown }) => results.push(r) }
 }
 
-function ctxWith(supabase: ReturnType<typeof makeSupabase>): ToolContext {
-  return { supabase: supabase.client as never, user: { id: 'user-1' } as never, clientId: 'client-abc' }
+function ctxWith(supabase: ReturnType<typeof makeSupabase>, email = 'me@example.com'): ToolContext {
+  return { supabase: supabase.client as never, user: { id: 'user-1', email } as never, clientId: 'client-abc' }
 }
 
 const call = (name: string, args: unknown, id = 1) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } })
 
 describe('MCP protocol', () => {
   let db: ReturnType<typeof makeSupabase>
-  beforeEach(() => { db = makeSupabase() })
+  beforeEach(() => {
+    db = makeSupabase()
+    vi.stubEnv('GOOGLE_CHAT_CLIENT_ID', 'id')
+    vi.stubEnv('GOOGLE_CHAT_CLIENT_SECRET', 'secret')
+    vi.stubEnv('GOOGLE_CHAT_ALLOWED_EMAILS', 'other@example.com, Me@Example.com')
+  })
+  afterEach(() => { vi.unstubAllEnvs() })
 
   it('negotiates a supported protocol version and falls back to the latest', () => {
     expect(negotiateVersion('2025-06-18')).toBe('2025-06-18')
@@ -62,6 +68,18 @@ describe('MCP protocol', () => {
     ])
     for (const t of tools) expect(t.inputSchema.type).toBe('object')
     expect(tools.some((t) => /delete|process_|move|_task$/.test(t.name) && t.name !== 'get_task')).toBe(false)
+  })
+
+  it('hides the Chat reading tools from accounts outside the allowlist', async () => {
+    const res = await handleMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, ctxWith(db, 'someone@example.com'))
+    const names = (res?.result as { tools: { name: string }[] }).tools.map((t) => t.name)
+    expect(names).toContain('notify_user')
+    expect(names.filter((n) => n.startsWith('chat_'))).toEqual([])
+    const blocked = await handleMessage(call('chat_recent_conversations', {}), ctxWith(db, 'someone@example.com'))
+    expect(blocked?.error?.code).toBe(-32602)
+    vi.stubEnv('GOOGLE_CHAT_ALLOWED_EMAILS', '')
+    const none = await handleMessage({ jsonrpc: '2.0', id: 3, method: 'tools/list' }, ctxWith(db))
+    expect((none?.result as { tools: { name: string }[] }).tools.some((t) => t.name.startsWith('chat_'))).toBe(false)
   })
 
   it('returns unknown methods and tools as errors', async () => {

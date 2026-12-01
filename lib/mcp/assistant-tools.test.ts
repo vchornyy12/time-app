@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ notifyUser: vi.fn() }))
 vi.mock('server-only', () => ({}))
@@ -23,7 +23,7 @@ function fakeDb() {
   q.then = (resolve: (v: unknown) => void) => resolve(results.shift() ?? { data: null, error: null })
   return { client: q, calls, queue: (...r: Result[]) => results.push(...r) }
 }
-const ctx = (db: ReturnType<typeof fakeDb>) => ({ supabase: db.client as never, user: { id: 'user-1' } as never, clientId: 'client-abc' })
+const ctx = (db: ReturnType<typeof fakeDb>) => ({ supabase: db.client as never, user: { id: 'user-1', email: 'me@example.com' } as never, clientId: 'client-abc' })
 const call = (name: string, args: unknown) => ({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })
 const out = (res: unknown) => (res as { result: { structuredContent?: Record<string, unknown>; isError?: boolean; content: { text: string }[] } }).result
 
@@ -124,6 +124,12 @@ describe('notify_user', () => {
 })
 
 describe('chat_messages_since paging', () => {
+  beforeEach(() => {
+    vi.stubEnv('GOOGLE_CHAT_CLIENT_ID', 'id')
+    vi.stubEnv('GOOGLE_CHAT_CLIENT_SECRET', 'secret')
+    vi.stubEnv('GOOGLE_CHAT_ALLOWED_EMAILS', 'me@example.com')
+  })
+  afterEach(() => { vi.unstubAllEnvs() })
   const space = (name: string, lastActiveTime: string) => ({ name, lastActiveTime })
   const msg = (space: string, n: number, minute: number, text = 'hello') =>
     ({ name: `${space}/messages/${n}`, createTime: `2026-11-19T10:${String(minute).padStart(2, '0')}:00.000Z`, text })

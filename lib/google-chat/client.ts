@@ -23,6 +23,21 @@ export function chatOAuthConfigured() {
   return Boolean(process.env.GOOGLE_CHAT_CLIENT_ID && process.env.GOOGLE_CHAT_CLIENT_SECRET)
 }
 
+/**
+ * Reading Chat uses restricted Google scopes, which need Google's verification
+ * and a security assessment before the public can use them. Until then only
+ * the accounts in GOOGLE_CHAT_ALLOWED_EMAILS (comma-separated) can connect;
+ * everyone else uses their AI assistant's own Google Chat connector.
+ */
+export function chatSourceAllowed(email: string | null | undefined) {
+  if (!chatOAuthConfigured() || !email) return false
+  const allowed = (process.env.GOOGLE_CHAT_ALLOWED_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean)
+  return allowed.includes(email.toLowerCase())
+}
+
+/** MCP tools that read Chat through time24; listed only for allowed accounts. */
+export const CHAT_SOURCE_TOOLS: ReadonlySet<string> = new Set(['chat_messages_since', 'chat_list_messages', 'chat_recent_conversations'])
+
 export class ChatNotConnectedError extends Error {
   constructor() { super('Google Chat is not connected. Connect it in Time24 → Settings → Assistant.') }
 }

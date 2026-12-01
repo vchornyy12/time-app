@@ -12,7 +12,8 @@ import {
 } from '@/lib/actions/assistant'
 
 export interface AssistantCardProps {
-  chatConfigured: boolean
+  /** Reading Chat through time24 is limited to allowlisted accounts until Google verification. */
+  chatAvailable: boolean
   chatConnected: boolean
   chatEmail: string | null
   notifyConnected: boolean
@@ -64,9 +65,7 @@ export function AssistantCard(props: AssistantCardProps) {
         title="Google Chat as a source"
         description="Lets your assistant read your Google Chat conversations (read-only) and capture action items into the Inbox."
       >
-        {!props.chatConfigured ? (
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Not available on this server yet.</p>
-        ) : props.chatConnected ? (
+        {props.chatConnected ? (
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-300">Connected{props.chatEmail ? ` · ${props.chatEmail}` : ''}</span>
             <button type="button" disabled={pending} className="text-xs" style={{ color: 'var(--text-muted)' }}
@@ -74,8 +73,14 @@ export function AssistantCard(props: AssistantCardProps) {
               Disconnect
             </button>
           </div>
-        ) : (
+        ) : props.chatAvailable ? (
           <a href="/api/google-chat/auth" className="btn-glass !w-auto shrink-0 !px-3 !py-2 text-sm self-start">Connect Google Chat</a>
+        ) : (
+          <p className="text-xs leading-relaxed max-w-md" style={{ color: 'var(--text-secondary)' }}>
+            Reading Chat through time24 is in private testing. Until it opens, turn on your assistant&apos;s own
+            Google Chat connector next to time24 (in Claude: Settings → Connectors → Google Chat). Your assistant
+            reads Chat there and adds the action items it finds to your time24 Inbox.
+          </p>
         )}
       </Row>
 

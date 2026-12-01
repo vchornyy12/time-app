@@ -83,6 +83,13 @@ export default function PrivacyPage() {
             conversations. If you add a Google Chat incoming webhook, we post your digest and
             urgent notices to that space only.
           </p>
+          <p>
+            Reading Google Chat through time24 is currently limited to a small group of test
+            accounts while we complete Google&apos;s verification. Most users connect their AI
+            assistant&apos;s own Google Chat connector instead: that connector is provided by the
+            assistant&apos;s maker under its own terms, it does not use time24&apos;s Google access,
+            and time24 receives only the items the assistant adds to your Inbox.
+          </p>
         </Subsection>
         <Subsection title="4.3 Google API Services User Data Policy">
           <p>

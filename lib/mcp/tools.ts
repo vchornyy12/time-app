@@ -5,6 +5,7 @@ import { PROPOSED_TYPES } from '@/lib/types'
 import { dateString, title } from '@/lib/validation/schemas'
 import { audit, source, tool, type Tool, type ToolContext } from './tool-kit'
 import { ASSISTANT_TOOLS, markProcessed } from './assistant-tools'
+import { CHAT_SOURCE_TOOLS, chatSourceAllowed } from '@/lib/google-chat/client'
 
 export type { ToolContext }
 
@@ -149,8 +150,14 @@ export const TOOLS = [
   ...ASSISTANT_TOOLS,
 ] as const
 
-export function listTools() {
-  return TOOLS.map((t) => ({
+/** Tools this user may see and call. */
+function available(ctx: ToolContext) {
+  const chat = chatSourceAllowed(ctx.user.email)
+  return (TOOLS as readonly Tool<z.ZodType>[]).filter((t) => chat || !CHAT_SOURCE_TOOLS.has(t.name))
+}
+
+export function listTools(ctx: ToolContext) {
+  return available(ctx).map((t) => ({
     name: t.name,
     title: t.annotations.title,
     description: t.description,
@@ -159,6 +166,6 @@ export function listTools() {
   }))
 }
 
-export function findTool(name: string) {
-  return (TOOLS as readonly Tool<z.ZodType>[]).find((t) => t.name === name)
+export function findTool(name: string, ctx: ToolContext) {
+  return available(ctx).find((t) => t.name === name)
 }

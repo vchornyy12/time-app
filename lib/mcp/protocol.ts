@@ -65,11 +65,11 @@ export async function handleMessage(raw: unknown, ctx: ToolContext): Promise<Rpc
     case 'ping':
       return rpcResult(id!, {})
     case 'tools/list':
-      return rpcResult(id!, { tools: listTools() })
+      return rpcResult(id!, { tools: listTools(ctx) })
     case 'tools/call': {
       const parsed = callParams.safeParse(params)
       if (!parsed.success) return rpcError(id!, -32602, 'Invalid tool call parameters.')
-      const tool = findTool(parsed.data.name)
+      const tool = findTool(parsed.data.name, ctx)
       if (!tool) return rpcError(id!, -32602, `Unknown tool: ${parsed.data.name}`)
       const args = tool.input.safeParse(parsed.data.arguments ?? {})
       if (!args.success) {

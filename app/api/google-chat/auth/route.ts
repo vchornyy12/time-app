@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { createGoogleOAuthState, GOOGLE_OAUTH_TTL } from '@/lib/google/oauth-state'
-import { CHAT_OAUTH_COOKIE, CHAT_SCOPES, chatOAuthConfigured } from '@/lib/google-chat/client'
+import { CHAT_OAUTH_COOKIE, CHAT_SCOPES, chatOAuthConfigured, chatSourceAllowed } from '@/lib/google-chat/client'
 import { publicOrigin } from '@/lib/mcp/auth'
 
 export async function GET(request: NextRequest) {
@@ -11,6 +11,7 @@ export async function GET(request: NextRequest) {
   if (!user) return NextResponse.redirect(new URL('/login', request.url))
   const origin = publicOrigin(request.url)
   if (!chatOAuthConfigured()) return NextResponse.redirect(`${origin}/settings?error=chat_not_configured`)
+  if (!chatSourceAllowed(user.email)) return NextResponse.redirect(`${origin}/settings?error=chat_not_available`)
   const pending = createGoogleOAuthState(user.id, '/settings')
   const jar = await cookies()
   jar.set(CHAT_OAUTH_COOKIE, pending.cookie, {

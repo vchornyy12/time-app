@@ -9,7 +9,7 @@ import { headers } from 'next/headers'
 import { mcpEnabled } from '@/lib/mcp/auth'
 import { agentActivity } from '@/lib/mcp/activity'
 import { AssistantCard } from '@/components/settings/AssistantCard'
-import { chatOAuthConfigured } from '@/lib/google-chat/client'
+import { chatSourceAllowed } from '@/lib/google-chat/client'
 
 export const metadata: Metadata = { title: 'Settings' }
 
@@ -22,6 +22,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   chat_auth_denied: 'Google Chat connection was cancelled.',
   chat_scopes_missing: 'Google Chat needs read access to spaces and messages. Please allow both.',
   chat_not_configured: 'Google Chat is not configured on this server.',
+  chat_not_available: 'Reading Google Chat through time24 is not available for your account yet.',
 }
 
 interface PageProps {
@@ -84,7 +85,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
         {agent && (
           <div className="mt-4">
             <AssistantCard
-              chatConfigured={chatOAuthConfigured()}
+              chatAvailable={chatSourceAllowed(user.email)}
               chatConnected={assistant?.chat_connected ?? false}
               chatEmail={assistant?.chat_account_email ?? null}
               notifyConnected={assistant?.notify_connected ?? false}

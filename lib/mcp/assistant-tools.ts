@@ -2,7 +2,7 @@ import 'server-only'
 import { z } from 'zod'
 import type { TaskSource } from '@/lib/types'
 import { dateString } from '@/lib/validation/schemas'
-import { ChatNotConnectedError, ChatSession, isMuted } from '@/lib/google-chat/client'
+import { ChatNotConnectedError, ChatSession, chatSourceAllowed, isMuted } from '@/lib/google-chat/client'
 import { notifyUser } from '@/lib/assistant/notify'
 import { audit, mapLimit, source, tool, type ToolContext } from './tool-kit'
 
@@ -221,7 +221,9 @@ export const ASSISTANT_TOOLS = [
       ])
       return {
         ...p,
-        google_chat_connected: integration.data?.chat_connected ?? false,
+        google_chat_connected: chatSourceAllowed(ctx.user.email) && (integration.data?.chat_connected ?? false),
+        google_chat_hint: chatSourceAllowed(ctx.user.email) ? undefined
+          : 'Time24 does not read Google Chat for this account. To capture from Chat, use your own Google Chat connector if you have one.',
         notifications_connected: integration.data?.notify_connected ?? false,
         timezone_hint: 'Europe/Warsaw',
       }
