@@ -8,6 +8,8 @@ import { cn } from '@/lib/utils/cn'
 import type { Task } from '@/lib/types'
 import { moveToInbox, deleteTask, updateSomedayReviewDate } from '@/lib/actions/tasks'
 import { EmptyState, ConfirmDeleteModal } from '@/components/ui'
+import { LinkifiedText } from '@/components/ui/LinkifiedText'
+import { DateTimePicker } from '@/components/ui/DateTimePicker'
 
 // ── List ──────────────────────────────────────────────────────
 
@@ -109,7 +111,7 @@ function SomedayCard({
       {/* Content */}
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-base leading-snug" style={{ color: 'var(--text-primary)' }}>{task.title}</p>
+          <p className="text-base leading-snug" style={{ color: 'var(--text-primary)' }}><LinkifiedText text={task.title} /></p>
           {task.due_date && !isEditingDate && (
             <span
               className={cn(
@@ -132,13 +134,7 @@ function SomedayCard({
         {/* Inline review date editor */}
         {isEditingDate && (
           <div className="mt-3 flex flex-col gap-2">
-            <input
-              type="date"
-              value={editDate}
-              onChange={(e) => setEditDate(e.target.value)}
-              className="glass-input text-sm"
-              autoFocus
-            />
+            <DateTimePicker mode="date" value={editDate} onChange={setEditDate} />
             <div className="flex items-center gap-3">
               <button
                 onClick={() => handleSaveReviewDate(editDate || null)}

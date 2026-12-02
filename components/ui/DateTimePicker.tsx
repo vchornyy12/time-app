@@ -26,17 +26,25 @@ const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
 const TIME_PRESETS = ['09:00', '12:00', '15:00', '18:00']
 
 interface DateTimePickerProps {
-  /** Local datetime in `yyyy-MM-ddTHH:mm` format (same as a datetime-local input), or '' */
+  /**
+   * Local datetime in `yyyy-MM-ddTHH:mm` format (same as a datetime-local input), or ''.
+   * In `date` mode: a `yyyy-MM-dd` date, or ''.
+   */
   value: string
   onChange: (value: string) => void
   disabled?: boolean
+  /** `date` hides the time row and emits a plain `yyyy-MM-dd` date */
+  mode?: 'datetime' | 'date'
+  /** Adds a "No date" chip that clears the value, for optional dates */
+  clearable?: boolean
 }
 
 /**
  * Inline date + time picker. Renders inside its container (no popup), so it can
  * never cover the buttons below it the way the native datetime-local picker does.
  */
-export function DateTimePicker({ value, onChange, disabled }: DateTimePickerProps) {
+export function DateTimePicker({ value, onChange, disabled, mode = 'datetime', clearable = false }: DateTimePickerProps) {
+  const dateOnly = mode === 'date'
   const timeId = useId()
   const [datePart, timePartFromValue] = value ? value.split('T') : ['', '']
   const selected = datePart ? parse(datePart, DATE_FMT, new Date()) : null
@@ -52,7 +60,7 @@ export function DateTimePicker({ value, onChange, disabled }: DateTimePickerProp
   })
 
   function emit(date: Date | null, t: string) {
-    if (date) onChange(`${format(date, DATE_FMT)}T${t}`)
+    if (date) onChange(dateOnly ? format(date, DATE_FMT) : `${format(date, DATE_FMT)}T${t}`)
   }
 
   function selectDate(date: Date) {
@@ -61,7 +69,7 @@ export function DateTimePicker({ value, onChange, disabled }: DateTimePickerProp
     // Picking today with a time that has already passed: move to the next full hour
     let t = time
     const now = new Date()
-    if (isSameDay(date, now) && t <= format(now, 'HH:mm') && now.getHours() < 23) {
+    if (!dateOnly && isSameDay(date, now) && t <= format(now, 'HH:mm') && now.getHours() < 23) {
       t = `${String(now.getHours() + 1).padStart(2, '0')}:00`
       setTime(t)
     }
@@ -116,6 +124,11 @@ export function DateTimePicker({ value, onChange, disabled }: DateTimePickerProp
             {label}
           </Chip>
         ))}
+        {clearable && (
+          <Chip active={!selected} onClick={() => onChange('')} disabled={disabled}>
+            No date
+          </Chip>
+        )}
       </div>
 
       {/* Month calendar */}
@@ -190,26 +203,28 @@ export function DateTimePicker({ value, onChange, disabled }: DateTimePickerProp
       </div>
 
       {/* Time */}
-      <div className="flex flex-col gap-1">
-        <label htmlFor={timeId} className="text-xs" style={{ color: 'var(--text-muted)' }}>
-          Time
-        </label>
-        <div className="flex items-center gap-2 flex-wrap">
-          <input
-            id={timeId}
-            type="time"
-            value={time}
-            onChange={(e) => changeTime(e.target.value)}
-            className="glass-input text-sm no-picker-indicator w-28"
-            disabled={disabled}
-          />
-          {TIME_PRESETS.map((t) => (
-            <Chip key={t} active={time === t} onClick={() => changeTime(t)} disabled={disabled}>
-              {t}
-            </Chip>
-          ))}
+      {!dateOnly && (
+        <div className="flex flex-col gap-1">
+          <label htmlFor={timeId} className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            Time
+          </label>
+          <div className="flex items-center gap-2 flex-wrap">
+            <input
+              id={timeId}
+              type="time"
+              value={time}
+              onChange={(e) => changeTime(e.target.value)}
+              className="glass-input text-sm no-picker-indicator w-28"
+              disabled={disabled}
+            />
+            {TIME_PRESETS.map((t) => (
+              <Chip key={t} active={time === t} onClick={() => changeTime(t)} disabled={disabled}>
+                {t}
+              </Chip>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

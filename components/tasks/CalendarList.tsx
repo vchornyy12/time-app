@@ -18,6 +18,8 @@ import { markTaskDone } from '@/lib/actions/tasks'
 import { useDeferredDone, UNDO_WINDOW_MS } from '@/lib/hooks/useDeferredDone'
 import { DoneCheckbox } from './DoneCheckbox'
 import { syncNotice, type CalendarSyncStatus } from '@/lib/google/sync-status'
+import { LinkifiedText } from '@/components/ui/LinkifiedText'
+import { DateTimePicker } from '@/components/ui/DateTimePicker'
 
 // ── Types ─────────────────────────────────────────────────────
 
@@ -276,7 +278,7 @@ function CalendarCard({
           className={cn('text-base leading-snug transition-colors duration-150', isChecked && 'line-through')}
           style={{ color: isChecked ? 'var(--text-muted)' : 'var(--text-primary)' }}
         >
-          {task.title}
+          <LinkifiedText text={task.title} />
         </p>
 
         {task.recurrence_rule && (
@@ -322,32 +324,28 @@ function CalendarCard({
 
         {/* Reschedule inline input */}
         {isRescheduling && (
-          <div className="flex items-center gap-2 mt-2 flex-wrap">
-            <input
-              type="datetime-local"
-              value={newDate}
-              onChange={(e) => setNewDate(e.target.value)}
-              className="glass-input text-xs py-1.5"
-              autoFocus
-            />
-            <button
-              onClick={handleSaveReschedule}
-              disabled={!newDate || isSavingReschedule}
-              className="text-xs px-2.5 py-1.5 rounded-lg bg-indigo-500/15 border border-indigo-500/20 text-indigo-300 hover:bg-indigo-500/25 transition-all disabled:opacity-50"
-            >
-              {isSavingReschedule ? (
-                <Loader2 className="w-3 h-3 animate-spin" />
-              ) : (
-                'Save'
-              )}
-            </button>
-            <button
-              onClick={() => setIsRescheduling(false)}
-              className="text-xs transition-colors"
-              style={{ color: 'var(--text-muted)' }}
-            >
-              Cancel
-            </button>
+          <div className="flex flex-col gap-2 mt-2">
+            <DateTimePicker value={newDate} onChange={setNewDate} disabled={isSavingReschedule} />
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleSaveReschedule}
+                disabled={!newDate || isSavingReschedule}
+                className="text-xs px-2.5 py-1.5 rounded-lg bg-indigo-500/15 border border-indigo-500/20 text-indigo-300 hover:bg-indigo-500/25 transition-all disabled:opacity-50"
+              >
+                {isSavingReschedule ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  'Save'
+                )}
+              </button>
+              <button
+                onClick={() => setIsRescheduling(false)}
+                className="text-xs transition-colors"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         )}
       </div>

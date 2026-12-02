@@ -21,6 +21,7 @@ import {
 } from '@/lib/actions/processing'
 import { createProject } from '@/lib/actions/projects'
 import { ProjectCreationForm } from '@/components/tasks/ProjectCreationForm'
+import { LinkifiedText } from '@/components/ui/LinkifiedText'
 
 // ── Step types ────────────────────────────────────────────────
 
@@ -242,16 +243,9 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
                 disabled={isPending}
               />
               </div>
-              <div className="flex flex-col gap-1">
-                <label htmlFor={`${fieldId}-wf-due`} className="text-xs" style={{ color: 'var(--text-muted)' }}>Expected by (optional)</label>
-                <input
-                  id={`${fieldId}-wf-due`}
-                  type="date"
-                  value={wfDueDate}
-                  onChange={(e) => setWfDueDate(e.target.value)}
-                  className="glass-input text-sm"
-                  disabled={isPending}
-                />
+              <div className="flex flex-col gap-1" role="group" aria-labelledby={`${fieldId}-wf-due`}>
+                <span id={`${fieldId}-wf-due`} className="text-xs" style={{ color: 'var(--text-muted)' }}>Expected by (optional)</span>
+                <DateTimePicker mode="date" clearable value={wfDueDate} onChange={setWfDueDate} disabled={isPending} />
               </div>
               <ContextPicker value={selectedWFContexts} onChange={setSelectedWFContexts} userContexts={userContexts} />
               <ActionButton
@@ -325,17 +319,9 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
             hint="Optional — set a date to be reminded to revisit this idea"
           >
             <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1">
-                <label htmlFor={`${fieldId}-review`} className="text-xs" style={{ color: 'var(--text-muted)' }}>Review on (optional)</label>
-                <input
-                  id={`${fieldId}-review`}
-                  type="date"
-                  value={somedayReviewDate}
-                  onChange={(e) => setSomedayReviewDate(e.target.value)}
-                  className="glass-input text-sm"
-                  autoFocus
-                  disabled={isPending}
-                />
+              <div className="flex flex-col gap-1" role="group" aria-labelledby={`${fieldId}-review`}>
+                <span id={`${fieldId}-review`} className="text-xs" style={{ color: 'var(--text-muted)' }}>Review on (optional)</span>
+                <DateTimePicker mode="date" clearable value={somedayReviewDate} onChange={setSomedayReviewDate} disabled={isPending} />
               </div>
               <ActionButton
                 onClick={() => finish(() => processToSomedayMaybe(task.id, somedayReviewDate || undefined))}
@@ -482,7 +468,7 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
           {/* Task title */}
           <p className="text-sm leading-snug line-clamp-2">
             <span style={{ color: 'var(--text-muted)' }}>Processing: </span>
-            <span style={{ color: 'var(--text-secondary)' }}>{task.title}</span>
+            <span style={{ color: 'var(--text-secondary)' }}><LinkifiedText text={task.title} /></span>
           </p>
         </div>
 

@@ -7,6 +7,7 @@ import { useReviewTasks } from '@/lib/hooks/useReviewTasks'
 import { ReviewError } from './ReviewError'
 import { moveToNextActions, deleteTask, updateSomedayReviewDate } from '@/lib/actions/tasks'
 import type { Task, ReviewItemSelection } from '@/lib/types'
+import { DateTimePicker } from '@/components/ui/DateTimePicker'
 
 interface ReviewStep5SomedayMaybeProps {
   onNext: () => void
@@ -99,14 +100,7 @@ export function ReviewStep5SomedayMaybe({ onNext, onItemSelect }: ReviewStep5Som
                   {/* Inline date editor */}
                   {isEditing && (
                     <div className="mt-2 flex flex-col gap-2">
-                      <input
-                        type="date"
-                        disabled={isPending}
-                        value={editDate}
-                        onChange={(e) => setEditDate(e.target.value)}
-                        className="glass-input text-sm"
-                        autoFocus
-                      />
+                      <DateTimePicker mode="date" value={editDate} onChange={setEditDate} disabled={isPending} />
                       <div className="flex items-center gap-3">
                         <button
                           onClick={() => handleSaveDate(task.id)}

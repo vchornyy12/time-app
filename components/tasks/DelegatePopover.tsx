@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useTransition, useRef, useEffect } from 'react'
+import { useState, useTransition, useRef, useEffect, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2, X } from 'lucide-react'
 import { delegateTask } from '@/lib/actions/tasks'
+import { DateTimePicker } from '@/components/ui/DateTimePicker'
 
 interface DelegatePopoverProps {
   taskId: string
@@ -18,6 +19,7 @@ export function DelegatePopover({ taskId, taskTitle, onClose }: DelegatePopoverP
   const [dueDate, setDueDate] = useState('')
   const [communicated, setCommunicated] = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
+  const deadlineLabelId = useId()
 
   // Close on Escape
   useEffect(() => {
@@ -88,15 +90,9 @@ export function DelegatePopover({ taskId, taskTitle, onClose }: DelegatePopoverP
         />
 
         {/* Due date */}
-        <div className="flex flex-col gap-1">
-          <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Deadline (optional)</label>
-          <input
-            type="date"
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-            className="glass-input text-sm"
-            disabled={isPending}
-          />
+        <div className="flex flex-col gap-1" role="group" aria-labelledby={deadlineLabelId}>
+          <span id={deadlineLabelId} className="text-xs" style={{ color: 'var(--text-muted)' }}>Deadline (optional)</span>
+          <DateTimePicker mode="date" clearable value={dueDate} onChange={setDueDate} disabled={isPending} />
         </div>
 
         {/* Communicated checkbox */}
