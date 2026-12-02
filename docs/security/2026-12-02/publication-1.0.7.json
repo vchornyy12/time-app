@@ -1,0 +1,9 @@
+{
+  "landing": "https://time24.pro",
+  "apk": "https://fjbgxzayfcrpnxmwzkko.supabase.co/storage/v1/object/public/releases/time24-1.0.7-release.apk",
+  "version": "1.0.7",
+  "versionCode": 8,
+  "bytes": 35695096,
+  "sha256": "04b47b6a0a3f7a3551617351cba28efc9a9d8d10157a2d82ca77053b9147e94d",
+  "uploadVerifiedAt": "2026-12-02"
+}

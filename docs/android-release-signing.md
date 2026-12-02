@@ -39,3 +39,7 @@ Expo plugin прибирає debug signing із release build type після к
 ## Публікація 1.0.6
 
 2026-11-26 зібрано production APK 1.0.6, versionCode 7, тим самим release-ключем (оновлюється поверх 1.0.5). Нове: вхід через Google, позначення Waiting For як виконаних, джерела й пропозиції асистента, повторна синхронізація з Google Calendar, нова іконка time24. Файл `releases/time24-1.0.6-release.apk` завантажено в Supabase (SHA-256 перевірено після завантаження), production `NEXT_PUBLIC_APK_URL` оновлено. Файл 1.0.5 залишено в Supabase для відкату.
+
+## Публікація 1.0.7
+
+2026-12-02 зібрано production APK 1.0.7, versionCode 8, тим самим release-ключем (оновлюється поверх 1.0.6). Нове: дії із задачею після обробки (делегування, перенесення в Calendar, дати Waiting For і Someday, переміщення між списками, Trash), вибір наступного кроку проєкту і його завершення, екран Account з видаленням акаунта. Файл `releases/time24-1.0.7-release.apk` завантажено в Supabase (SHA-256 перевірено після завантаження), production `NEXT_PUBLIC_APK_URL` оновлено. Файл 1.0.6 залишено в Supabase для відкату.
