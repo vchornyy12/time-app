@@ -7,6 +7,7 @@ import { RotateCcw, X } from 'lucide-react'
 import type { Task } from '@/lib/types'
 import { restoreTask, hardDeleteTask, emptyTrash } from '@/lib/actions/tasks'
 import { EmptyState, Button, ConfirmDeleteModal } from '@/components/ui'
+import { LinkifiedText } from '@/components/ui/LinkifiedText'
 
 interface TrashListProps {
   tasks: Task[]
@@ -106,7 +107,7 @@ export function TrashList({ tasks }: TrashListProps) {
             style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >
             <div className="flex-1 min-w-0">
-              <p className="text-base leading-snug line-through" style={{ color: 'var(--text-secondary)' }}>{task.title}</p>
+              <p className="text-base leading-snug line-through" style={{ color: 'var(--text-secondary)' }}><LinkifiedText text={task.title} /></p>
               <p className="text-sm mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
                 Deleted{' '}
                 {formatDistanceToNow(new Date(task.updated_at), { addSuffix: true })}

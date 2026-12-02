@@ -7,6 +7,7 @@ import { useReviewTasks } from '@/lib/hooks/useReviewTasks'
 import { ReviewError } from './ReviewError'
 import { markTaskDone, moveToNextActions } from '@/lib/actions/tasks'
 import type { ReviewItemSelection } from '@/lib/types'
+import { LinkifiedText } from '@/components/ui/LinkifiedText'
 
 interface ReviewStep2WaitingForProps {
   onNext: () => void
@@ -54,14 +55,22 @@ export function ReviewStep2WaitingFor({ onNext, onItemSelect }: ReviewStep2Waiti
                 style={!overdue ? { background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' } : undefined}
               >
                 <div className="flex-1 min-w-0">
-                  <button
-                    type="button"
+                  {/* Not a <button>: the title can contain links, and links can't sit inside a button */}
+                  <div
+                    role="button"
+                    tabIndex={0}
                     onClick={() => onItemSelect?.({ type: 'task', id: task.id })}
-                    className="text-sm leading-snug text-left hover:text-indigo-300 transition-colors"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        onItemSelect?.({ type: 'task', id: task.id })
+                      }
+                    }}
+                    className="text-sm leading-snug text-left hover:text-indigo-300 transition-colors cursor-pointer"
                     style={{ color: 'var(--text-primary)' }}
                   >
-                    {task.title}
-                  </button>
+                    <LinkifiedText text={task.title} />
+                  </div>
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
                     {task.delegated_to && (
                       <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>👤 {task.delegated_to}</span>

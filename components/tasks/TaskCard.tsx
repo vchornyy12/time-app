@@ -9,6 +9,7 @@ import { DelegatePopover } from '@/components/tasks/DelegatePopover'
 import { updateTaskContexts } from '@/lib/actions/tasks'
 import { useOverflowing } from '@/lib/hooks/useOverflowing'
 import type { Task } from '@/lib/types'
+import { LinkifiedText } from '@/components/ui/LinkifiedText'
 
 interface TaskCardProps {
   task: Task
@@ -69,9 +70,12 @@ export function TaskCard({ task, projectTitle, userContexts = [], onComplete, is
 
       {/* Content */}
       <div className="flex-1 min-w-0">
-        <button
-          type="button"
+        {/* Not a <button>: the title can contain links, and links can't sit inside a button */}
+        <div
+          role="button"
+          tabIndex={0}
           onClick={onTitleClick}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTitleClick?.() } }}
           className={cn(
             'text-base leading-snug text-left hover:text-[var(--accent)] transition-colors duration-150 cursor-pointer w-full',
             isChecked && 'line-through'
@@ -79,8 +83,8 @@ export function TaskCard({ task, projectTitle, userContexts = [], onComplete, is
           style={{ color: isChecked ? 'var(--text-muted)' : 'var(--text-primary)' }}
           title={isOverflowing ? task.title : undefined}
         >
-          <span ref={titleRef} className="block line-clamp-3 break-words">{task.title}</span>
-        </button>
+          <span ref={titleRef} className="block line-clamp-3 break-words"><LinkifiedText text={task.title} /></span>
+        </div>
 
         {/* Metadata chips */}
         {!isEditingContexts && (projectTitle || task.contexts.length > 0 || task.recurrence_rule) && (

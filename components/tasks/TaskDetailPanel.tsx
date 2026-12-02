@@ -9,6 +9,7 @@ import { AttachmentSection } from '@/components/tasks/AttachmentSection'
 import { SourceDetails } from '@/components/tasks/TaskSource'
 import { updateTaskTitle } from '@/lib/actions/tasks'
 import type { Task, Attachment } from '@/lib/types'
+import { LinkifiedText } from '@/components/ui/LinkifiedText'
 
 interface TaskDetailPanelProps {
   taskId: string
@@ -141,7 +142,7 @@ export function TaskDetailPanel({ taskId }: TaskDetailPanelProps) {
           onClick={startTitleEdit}
           title="Click to edit"
         >
-          {task.title}
+          <LinkifiedText text={task.title} />
         </h3>
       )}
 

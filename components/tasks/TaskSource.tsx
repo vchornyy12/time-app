@@ -1,6 +1,7 @@
 import { ExternalLink, Sparkles } from 'lucide-react'
 import type { Task } from '@/lib/types'
 import { proposalSummary, sourceLabel } from '@/lib/task-source'
+import { LinkifiedText } from '@/components/ui/LinkifiedText'
 
 /** Small "via Gmail" badge for agent-captured Inbox items. */
 export function SourceBadge({ task }: { task: Task }) {
@@ -44,7 +45,7 @@ export function SourceDetails({ task }: { task: Task }) {
       </div>
       {task.source_quote && (
         <blockquote className="text-sm border-l-2 pl-3 whitespace-pre-wrap" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>
-          {task.source_quote}
+          <LinkifiedText text={task.source_quote} />
         </blockquote>
       )}
       {suggestion && (
@@ -53,7 +54,7 @@ export function SourceDetails({ task }: { task: Task }) {
         </p>
       )}
       {proposal?.notes && (
-        <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}>{proposal.notes}</p>
+        <p className="text-sm" style={{ color: 'var(--text-tertiary)' }}><LinkifiedText text={proposal.notes} /></p>
       )}
     </section>
   )

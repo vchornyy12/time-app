@@ -32,6 +32,7 @@ import {
   reorderRoughPlan,
   addRoughPlanStep,
 } from '@/lib/actions/projects'
+import { LinkifiedText } from '@/components/ui/LinkifiedText'
 
 // ── Types ─────────────────────────────────────────────────────
 
@@ -412,7 +413,7 @@ function FirstStepCard({
       </button>
 
       <div className="flex-1 min-w-0">
-        <p className="text-sm leading-snug" style={{ color: 'var(--text-primary)' }}>{task.title}</p>
+        <p className="text-sm leading-snug" style={{ color: 'var(--text-primary)' }}><LinkifiedText text={task.title} /></p>
         {task.status !== 'next_actions' && (
           <Link className="text-xs underline" href={task.status === 'waiting_for' ? '/waiting-for' : '/calendar'}>
             {task.status === 'waiting_for' ? 'Resolve this item in Waiting For' : 'Resolve this commitment in Calendar'}

@@ -7,6 +7,7 @@ import { formatDayLabel } from '@/lib/utils/logbook'
 import { getLogbookDays } from '@/lib/actions/logbook'
 import { LogbookEmptyState } from './EmptyState'
 import { ReflectionTextarea } from './ReflectionTextarea'
+import { LinkifiedText } from '@/components/ui/LinkifiedText'
 
 const PAGE_SIZE = 30
 
@@ -97,7 +98,7 @@ function DaySection({ day }: { day: LogbookDay }) {
               aria-hidden="true"
             />
             <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-              {task.title}
+              <LinkifiedText text={task.title} />
             </span>
           </li>
         ))}

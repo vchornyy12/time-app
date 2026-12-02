@@ -8,6 +8,7 @@ import { updateTaskTitle } from '@/lib/actions/tasks'
 import { useOverflowing } from '@/lib/hooks/useOverflowing'
 import type { Task } from '@/lib/types'
 import { SourceBadge } from '@/components/tasks/TaskSource'
+import { LinkifiedText } from '@/components/ui/LinkifiedText'
 
 const DBLCLICK_DELAY = 220 // ms
 
@@ -93,15 +94,18 @@ export function InboxItem({ task, onDelete, onProcess, onTitleClick, isNew }: In
             style={{ color: 'var(--text-primary)' }}
           />
         ) : (
-          <button
-            type="button"
+          // Not a <button>: the title can contain links, and links can't sit inside a button
+          <div
+            role="button"
+            tabIndex={0}
             onClick={handleTitleClick}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTitleClick?.() } }}
             className="text-base leading-snug text-left hover:text-indigo-300 transition-colors duration-150 cursor-pointer w-full"
             style={{ color: 'var(--text-primary)' }}
             title={isOverflowing ? task.title : undefined}
           >
-            <span ref={titleRef} className="block line-clamp-3 break-words">{task.title}</span>
-          </button>
+            <span ref={titleRef} className="block line-clamp-3 break-words"><LinkifiedText text={task.title} /></span>
+          </div>
         )}
         <p className="text-sm mt-0.5 flex items-center gap-2 flex-wrap" style={{ color: 'var(--text-secondary)' }}>
           <span>{timeAgo}</span>
