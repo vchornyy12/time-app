@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { useFocusEffect } from 'expo-router'
+import { useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { Project } from '../../../lib/types'
 import { useSession } from '../../lib/session'
@@ -10,9 +10,19 @@ import { useTaskList } from '../../lib/use-task-list'
 import { TaskRow } from '../../components/TaskRow'
 import { TaskEditor } from '../../components/TaskEditor'
 import { EmptyState } from '../../components/EmptyState'
+import { ProjectCard } from '../../components/ProjectCard'
 const lists = [ ['waiting_for', 'Waiting For'], ['calendar', 'Calendar'], ['someday_maybe', 'Someday / Maybe'], ['notes', 'Notes'], ['trash', 'Trash'], ['done', 'Done'], ['projects', 'Projects'] ] as const
 export default function ListsScreen() {
-  const [selected, setSelected] = useState<string>('waiting_for')
+  // `?view=projects&at=…` opens a list directly, e.g. after a project step is done elsewhere.
+  // `at` changes on every request, so asking again switches back even if the tab stayed mounted.
+  const { view, at } = useLocalSearchParams<{ view?: string; at?: string }>()
+  const requested = view && lists.some(([key]) => key === view) ? view : null
+  const [selected, setSelected] = useState<string>(requested ?? 'waiting_for')
+  const [handled, setHandled] = useState(at)
+  if (at !== handled) {
+    setHandled(at)
+    if (requested) setSelected(requested)
+  }
   const userId = useSession()?.user.id ?? ''
   return <SafeAreaView edges={['bottom']} style={styles.container}><View><ScrollView horizontal contentContainerStyle={styles.filters}>{lists.map(([status, title]) => <TouchableOpacity accessibilityRole="button" key={status} accessibilityState={{ selected: selected === status }} style={[styles.chip, selected === status && styles.active]} onPress={() => setSelected(status)}><Text style={styles.text}>{title}</Text></TouchableOpacity>)}</ScrollView></View>
     {selected === 'projects' ? <Projects key={userId} userId={userId} /> : <Tasks key={`${userId}:${selected}`} status={selected as TaskStatus} />}
@@ -122,8 +132,8 @@ function Projects({ userId }: { userId: string }) {
   return <View style={styles.container}>{error && <Text style={styles.error}>Unable to load projects. Pull to refresh.</Text>}<FlatList data={rows} keyExtractor={project => project.id} contentContainerStyle={styles.body}
     refreshControl={<RefreshControl refreshing={loading} onRefresh={() => { void load(true) }} tintColor="#3ECF8E" />} onEndReached={() => { void load(false) }}
     ListEmptyComponent={loading ? null : <EmptyState message="No projects yet." />} ListFooterComponent={loading ? <ActivityIndicator color="#3ECF8E" /> : null}
-    renderItem={({ item }) => <View style={[styles.card, styles.project]}><Text style={styles.projectTitle}>{item.title}</Text><Text style={styles.meta}>{item.status}</Text>{!!item.completion_criteria && <Text style={styles.text}>Outcome: {item.completion_criteria}</Text>}{item.rough_plan.map(step => <Text style={styles.meta} key={step.id}>• {step.text}</Text>)}{item.first_step_task_id && <TouchableOpacity accessibilityRole="button" onPress={() => setSelected(item.first_step_task_id)}><Text style={styles.link}>Open first next action</Text></TouchableOpacity>}</View>} />
+    renderItem={({ item }) => <ProjectCard project={item} onOpenTask={setSelected} onChanged={() => { void load(true) }} />} />
     <TaskEditor taskId={selected} userId={userId} onClose={() => setSelected(null)} onSaved={() => { setSelected(null); void load(true) }} />
   </View>
 }
-const styles = StyleSheet.create({ container: { flex: 1, backgroundColor: '#181818' }, filters: { padding: 16, gap: 8 }, chip: { padding: 12, borderRadius: 20, borderWidth: 1, borderColor: '#444' }, active: { borderColor: '#3ECF8E', backgroundColor: '#16412d' }, text: { color: '#fff', fontSize: 15 }, body: { padding: 16, gap: 12, paddingBottom: 40, flexGrow: 1 }, card: { marginBottom: 12, gap: 8 }, meta: { color: '#bbb', fontSize: 14, paddingHorizontal: 12 }, link: { color: '#3ECF8E', padding: 12, fontSize: 15 }, error: { color: '#fca5a5', padding: 12 }, project: { padding: 16, borderWidth: 1, borderColor: '#444', borderRadius: 12 }, projectTitle: { color: '#fff', fontSize: 20, fontWeight: '600' }, sync: { paddingHorizontal: 16, paddingTop: 4 } })
+const styles = StyleSheet.create({ container: { flex: 1, backgroundColor: '#181818' }, filters: { padding: 16, gap: 8 }, chip: { padding: 12, borderRadius: 20, borderWidth: 1, borderColor: '#444' }, active: { borderColor: '#3ECF8E', backgroundColor: '#16412d' }, text: { color: '#fff', fontSize: 15 }, body: { padding: 16, gap: 12, paddingBottom: 40, flexGrow: 1 }, card: { marginBottom: 12, gap: 8 }, meta: { color: '#bbb', fontSize: 14, paddingHorizontal: 12 }, link: { color: '#3ECF8E', padding: 12, fontSize: 15 }, error: { color: '#fca5a5', padding: 12 }, sync: { paddingHorizontal: 16, paddingTop: 4 } })

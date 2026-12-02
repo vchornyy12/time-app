@@ -75,7 +75,8 @@ describe('mobile task repository', () => {
   })
   it('completes project next actions atomically through the existing RPC', async () => {
     mock.response.data = { id: 'task', project_id: 'project', status: 'next_actions' }
-    await completeTask('owner', 'task')
+    // The project id lets the screen ask for the project's next action.
+    await expect(completeTask('owner', 'task')).resolves.toEqual({ projectId: 'project' })
     expect(mock.rpc).toHaveBeenCalledWith('complete_project_step', { p_project_id: 'project', p_task_id: 'task' })
     expect(query.update).not.toHaveBeenCalled()
   })
@@ -99,7 +100,7 @@ describe('mobile task repository', () => {
   })
 })
 
-const detail: TaskDetail = { id: '00000000-0000-4000-8000-000000000001', title: 'Original', status: 'inbox', contexts: [], updated_at: '2026-10-23T12:00:00.123456Z', scheduled_at: null, due_date: null, delegated_to: null, project_id: null, recurrence_rule: null }
+const detail: TaskDetail = { id: '00000000-0000-4000-8000-000000000001', title: 'Original', status: 'inbox', contexts: [], updated_at: '2026-10-23T12:00:00.123456Z', scheduled_at: null, due_date: null, delegated_to: null, is_delegation_communicated: false, project_id: null, recurrence_rule: null }
 describe('task details and processing', () => {
   it('loads only the current owner’s task, with cancellation', async () => {
     mock.response.data = detail

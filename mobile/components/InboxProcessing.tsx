@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
+import { DateField, TimeField } from './DateFields'
 import { DEFAULT_CONTEXTS } from '../../lib/constants/contexts'
 import type { RecurrenceRule } from '../../lib/types'
 import { inboxCommandSchema, type InboxCommand } from '../../lib/validation/inbox-command'
@@ -10,7 +10,6 @@ import { processInbox, type TaskDetail } from '../lib/tasks'
 type Step = 'actionable' | 'reference' | 'twoMinutes' | 'mine' | 'delegate' | 'dateSpecific' | 'schedule' | 'someday' | 'singleStep' | 'project' | 'nextAction'
 const numbers: Record<Step, number> = { actionable: 1, reference: 1, twoMinutes: 2, mine: 3, delegate: 3, dateSpecific: 4, schedule: 4, someday: 4, singleStep: 5, project: 5, nextAction: 5 }
 interface Props { task: TaskDetail; userContexts: string[]; onProcessed: () => void; onClose: () => void; onReload: () => void; onEdit: () => void }
-const localDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 export function InboxProcessing({ task, userContexts, onProcessed, onClose, onReload, onEdit }: Props) {
   const [step, setStep] = useState<Step>('actionable')
   const [history, setHistory] = useState<Step[]>([])
@@ -65,7 +64,7 @@ export function InboxProcessing({ task, userContexts, onProcessed, onClose, onRe
     case 'dateSpecific': content = <>{question('Does this have a specific date or time?', 'Hard commitments go to Calendar. Other actions can wait until you have the right context.')}{button('Yes — pick a date or time', () => move('schedule'))}{button('No — do it as soon as possible', () => move('singleStep'))}{button('No — defer to Someday/Maybe', () => move('someday'))}</>; break
     case 'schedule': content = <>{question('When should this happen?', 'Pick a date and time — it will appear in your Calendar.')}
       <DateField label="Scheduled date" value={date} onChange={setDate} disabled={busy} />
-      {button(`Time: ${time}`, () => DateTimePickerAndroid.open({ mode: 'time', is24Hour: true, value: new Date(`2026-01-01T${time}:00`), onChange: (event, value) => { if (event.type === 'set' && value) setTime(`${String(value.getHours()).padStart(2, '0')}:${String(value.getMinutes()).padStart(2, '0')}`) } }))}
+      <TimeField value={time} onChange={setTime} disabled={busy} />
       <Repeat value={calendarRepeat} onChange={setCalendarRepeat} disabled={busy} />
       {button('Add to Calendar', () => { const scheduled = new Date(`${date}T${time}:00`); if (Number.isNaN(scheduled.getTime())) { setError('Choose a valid date and time.'); return } void finish({ action: 'calendar', scheduledAt: scheduled.toISOString(), recurrenceRule: calendarRepeat }) }, !date)}</>; break
     case 'someday': content = <>{question('When should you review this?', 'Optional — set a date to revisit this idea.')}<DateField label="Review on (optional)" value={reviewDate} onChange={setReviewDate} disabled={busy} />{button('Save to Someday/Maybe', () => { void finish({ action: 'someday_maybe', reviewDate: reviewDate || undefined }) })}</>; break
@@ -86,9 +85,6 @@ export function InboxProcessing({ task, userContexts, onProcessed, onClose, onRe
   </KeyboardAvoidingView></SafeAreaView></Modal>
 }
 function useAlive(ref: MutableRefObject<boolean>) { useEffect(() => { ref.current = true; return () => { ref.current = false } }, [ref]) }
-function DateField({ label, value, onChange, disabled }: { label: string; value: string; onChange: (value: string) => void; disabled: boolean }) {
-  return <View style={styles.field}><Text style={styles.label}>{label}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel={label} disabled={disabled} style={styles.input} onPress={() => DateTimePickerAndroid.open({ mode: 'date', value: value ? new Date(`${value}T12:00:00`) : new Date(), onChange: (event, date) => { if (event.type === 'set' && date) onChange(localDate(date)) } })}><Text style={styles.text}>{value || 'Choose date'}</Text></TouchableOpacity>{!!value && <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={() => onChange('')}><Text style={styles.link}>Clear date</Text></TouchableOpacity>}</View>
-}
 function Repeat({ value, onChange, disabled }: { value: RecurrenceRule | null; onChange: (value: RecurrenceRule | null) => void; disabled: boolean }) {
   return <View style={styles.field}><Text style={styles.label}>Repeat</Text><View style={styles.chips}>{([null, 'daily', 'weekly', 'monthly', 'yearly'] as const).map(rule => <TouchableOpacity accessibilityRole="radio" accessibilityState={{ selected: rule === value }} key={rule ?? 'none'} disabled={disabled} onPress={() => onChange(rule)} style={[styles.chip, value === rule && styles.selected]}><Text style={styles.text}>{rule ?? 'Does not repeat'}</Text></TouchableOpacity>)}</View></View>
 }

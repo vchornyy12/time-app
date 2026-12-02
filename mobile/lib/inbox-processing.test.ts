@@ -8,7 +8,7 @@ vi.mock('@react-native-community/datetimepicker', () => ({ DateTimePickerAndroid
 vi.mock('./tasks', () => ({ processInbox: mocks.process }))
 import { InboxProcessing } from '../components/InboxProcessing'
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-const task = { id: '00000000-0000-4000-8000-000000000001', title: 'Inbox thought', contexts: [], status: 'inbox' as const, updated_at: '2026-10-23T12:00:00.123456Z', scheduled_at: null, due_date: null, delegated_to: null, project_id: null, recurrence_rule: null }
+const task = { id: '00000000-0000-4000-8000-000000000001', title: 'Inbox thought', contexts: [], status: 'inbox' as const, updated_at: '2026-10-23T12:00:00.123456Z', scheduled_at: null, due_date: null, delegated_to: null, is_delegation_communicated: false, project_id: null, recurrence_rule: null }
 let root: ReactTestRenderer | undefined
 const saved = vi.fn(), closed = vi.fn()
 beforeEach(async () => { vi.clearAllMocks(); mocks.process.mockResolvedValue(null); await act(async () => { root = create(React.createElement(InboxProcessing, { task, userContexts: ['@custom'], onProcessed: saved, onClose: closed, onReload: vi.fn(), onEdit: vi.fn() })) }) })

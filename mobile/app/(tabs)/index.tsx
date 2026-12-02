@@ -7,6 +7,7 @@ import { CaptureModal } from '../../components/CaptureModal'
 import { TaskEditor } from '../../components/TaskEditor'
 import { useTaskList } from '../../lib/use-task-list'
 import { completeTask } from '../../lib/tasks'
+import { askForNextProjectStep } from '../../lib/project-step-prompt'
 
 export default function TodayScreen() {
   const calendar = useTaskList('calendar')
@@ -28,9 +29,10 @@ export default function TodayScreen() {
     if (completing.current.has(taskId)) return
     completing.current.add(taskId)
     try {
-      await completeTask(calendar.userId, taskId)
+      const { projectId } = await completeTask(calendar.userId, taskId)
       remove(taskId)
       setCompletionError(null)
+      if (projectId) askForNextProjectStep()
     } catch { setCompletionError('Unable to complete task. Please try again.') }
     finally { completing.current.delete(taskId) }
   }

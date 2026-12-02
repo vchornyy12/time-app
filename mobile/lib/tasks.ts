@@ -38,8 +38,8 @@ export async function fetchTaskPage(userId: string, status: TaskStatus, after: T
   return (data ?? []) as TaskSummary[]
 }
 
-export type TaskDetail = Pick<Task, 'id' | 'title' | 'status' | 'contexts' | 'updated_at' | 'scheduled_at' | 'due_date' | 'delegated_to' | 'project_id' | 'recurrence_rule' | 'source' | 'source_url' | 'source_quote' | 'agent_proposal' | 'captured_by'>
-const DETAIL_COLUMNS = 'id, title, status, contexts, updated_at, scheduled_at, due_date, delegated_to, project_id, recurrence_rule, source, source_url, source_quote, agent_proposal, captured_by'
+export type TaskDetail = Pick<Task, 'id' | 'title' | 'status' | 'contexts' | 'updated_at' | 'scheduled_at' | 'due_date' | 'delegated_to' | 'is_delegation_communicated' | 'project_id' | 'recurrence_rule' | 'source' | 'source_url' | 'source_quote' | 'agent_proposal' | 'captured_by'>
+const DETAIL_COLUMNS = 'id, title, status, contexts, updated_at, scheduled_at, due_date, delegated_to, is_delegation_communicated, project_id, recurrence_rule, source, source_url, source_quote, agent_proposal, captured_by'
 
 export async function fetchTaskDetail(userId: string, taskId: string, signal: AbortSignal): Promise<TaskDetail> {
   taskIdSchema.parse(taskId)
@@ -76,18 +76,19 @@ export async function fetchUserContexts(userId: string, signal: AbortSignal): Pr
   return (data ?? []).map(row => row.name)
 }
 
-export async function completeTask(userId: string, taskId: string) {
+/** Completes a task. Returns the project id when it was a project's step, so the app can ask for the next one. */
+export async function completeTask(userId: string, taskId: string): Promise<{ projectId: string | null }> {
   // Project next actions must clear the first step in the same transaction.
   const { data: current, error: readError } = await supabase.from('tasks')
     .select('id, project_id, status').eq('id', taskId).eq('user_id', userId).single()
   if (readError) throw readError
   if (!current) throw new Error('Task not found.')
-  if (current.status === 'done') return
+  if (current.status === 'done') return { projectId: null }
   if (current.status !== 'next_actions' && current.status !== 'calendar') throw new Error('Task moved to another list. Reload before completing it.')
   if (current.project_id && current.status === 'next_actions') {
     const { error } = await supabase.rpc('complete_project_step', { p_project_id: current.project_id, p_task_id: taskId })
     if (error) throw error
-    return
+    return { projectId: current.project_id }
   }
   const { data, error } = await supabase.from('tasks')
     .update({ status: 'done', completed_at: new Date().toISOString() })
@@ -100,6 +101,7 @@ export async function completeTask(userId: string, taskId: string) {
       .eq('first_step_task_id', taskId).eq('user_id', userId)
     if (projectError) throw projectError
   }
+  return { projectId: data.project_id ?? null }
 }
 
 // Keep this object for retries after a timeout: the first request may have committed.
@@ -164,4 +166,43 @@ export async function fetchSuggestions(userId: string, signal: AbortSignal) {
 export async function decideSuggestion(suggestionId: string, decision: 'accept' | 'dismiss') {
   taskIdSchema.parse(suggestionId)
   await postToServer<unknown>('task-action', { action: 'decide_suggestion', suggestionId, decision }, 'Unable to save your decision.')
+}
+
+// ── Task actions from the task screen. They run on the server, which keeps Google Calendar in step. ──
+
+export type MoveTarget = 'inbox' | 'next_actions' | 'trash'
+/** `from` is the list the task was in when it was opened; the server refuses if it has moved since. */
+export async function moveTask(taskId: string, from: TaskStatus, to: MoveTarget) {
+  taskIdSchema.parse(taskId)
+  await postToServer<unknown>('task-action', { action: 'move_task', taskId, from, to }, 'Unable to move this task.')
+}
+export async function delegateTask(taskId: string, input: { delegatedTo: string; dueDate?: string; isCommunicated: boolean }) {
+  taskIdSchema.parse(taskId)
+  await postToServer<unknown>('task-action', { action: 'delegate', taskId, ...input }, 'Unable to delegate this task.')
+}
+export async function setCommunicated(taskId: string, value: boolean) {
+  taskIdSchema.parse(taskId)
+  await postToServer<unknown>('task-action', { action: 'set_communicated', taskId, value }, 'Unable to save this change.')
+}
+/** Waiting For "Expected by" date, or the Someday review date. `null` clears it. */
+export async function setDueDate(taskId: string, from: 'waiting_for' | 'someday_maybe', dueDate: string | null) {
+  taskIdSchema.parse(taskId)
+  await postToServer<unknown>('task-action', { action: 'set_due_date', taskId, from, dueDate }, 'Unable to save the date.')
+}
+export async function rescheduleTask(taskId: string, scheduledAt: string) {
+  taskIdSchema.parse(taskId)
+  await postToServer<unknown>('task-action', { action: 'reschedule', taskId, scheduledAt }, 'Unable to reschedule this task.')
+}
+export async function promotePlanItem(projectId: string, itemId: string) {
+  await postToServer<unknown>('task-action', { action: 'promote_plan_item', projectId, itemId }, 'Unable to make this the next action.')
+}
+/** Keep `requestId` for retries: the server then reuses the step instead of adding it twice. */
+export async function addNextStep(projectId: string, text: string, requestId: string) {
+  await postToServer<unknown>('task-action', { action: 'add_next_step', projectId, text, requestId }, 'Unable to add the next action.')
+}
+export async function completeProject(projectId: string) {
+  await postToServer<unknown>('task-action', { action: 'complete_project', projectId }, 'Unable to complete the project.')
+}
+export async function deleteAccount(confirmedEmail: string) {
+  return postToServer<{ deleted: boolean; error?: string }>('task-action', { action: 'delete_account', confirmedEmail }, 'Unable to delete the account.')
 }

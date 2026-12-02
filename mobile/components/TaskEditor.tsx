@@ -5,6 +5,7 @@ import { DEFAULT_CONTEXTS } from '../../lib/constants/contexts'
 import { contexts as contextsSchema, title as titleSchema } from '../../lib/validation/schemas'
 import { fetchTaskDetail, fetchUserContexts, saveTaskDetail, type TaskDetail } from '../lib/tasks'
 import { InboxProcessing } from './InboxProcessing'
+import { TaskActions } from './TaskActions'
 import { proposalSummary, sourceLabel } from '../../lib/task-source'
 
 interface Props { taskId: string | null; userId: string; onClose: () => void; onSaved: () => void; startProcessing?: boolean }
@@ -25,6 +26,8 @@ function Editor({ taskId, userId, onClose, onSaved, startProcessing = false }: P
   const [revision, setRevision] = useState(0)
   const pending = useRef(false)
   const alive = useRef(true)
+  // A date or flag changed on the server: the list behind needs a reload when this closes.
+  const changed = useRef(false)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
   useEffect(() => {
     const controller = new AbortController()
@@ -43,10 +46,11 @@ function Editor({ taskId, userId, onClose, onSaved, startProcessing = false }: P
   const dirty = task && (title !== task.title || custom.trim() || JSON.stringify(contexts) !== JSON.stringify(task.contexts ?? []))
   function close() {
     if (pending.current) return
+    const leave = changed.current ? onSaved : onClose
     if (dirty) Alert.alert('Discard changes?', 'Your edits have not been saved.', [
-      { text: 'Keep editing', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: onClose },
+      { text: 'Keep editing', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: leave },
     ])
-    else onClose()
+    else leave()
   }
   function reload() {
     if (dirty) Alert.alert('Reload task?', 'This replaces your unsaved edits with the latest saved task.', [
@@ -114,6 +118,7 @@ function Editor({ taskId, userId, onClose, onSaved, startProcessing = false }: P
             <TouchableOpacity accessibilityRole="button" onPress={() => { void save(false) }} disabled={saving} style={[styles.button, styles.secondary, saving && styles.disabled]}><Text style={styles.text}>Save changes</Text></TouchableOpacity>
             {task.status === 'inbox' && <TouchableOpacity accessibilityRole="button" onPress={() => { if (dirty) { setError('Save your changes before processing this item.'); return } setProcessing(true) }} disabled={saving} style={[styles.button, saving && styles.disabled]}><Text style={styles.primaryText}>Process Inbox item</Text></TouchableOpacity>}
             {saving && <ActivityIndicator color="#3ECF8E" />}
+            <TaskActions task={task} blocked={!!dirty || saving} onMoved={onSaved} onChanged={() => { changed.current = true; setRevision(n => n + 1) }} />
           </>}
         </ScrollView>
       </KeyboardAvoidingView>

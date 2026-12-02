@@ -8,6 +8,7 @@ import { TaskRow } from '../../components/TaskRow'
 import { TaskEditor } from '../../components/TaskEditor'
 import { completeTask, fetchUserContexts } from '../../lib/tasks'
 import { useTaskList } from '../../lib/use-task-list'
+import { askForNextProjectStep } from '../../lib/project-step-prompt'
 
 export default function NextActionsScreen() {
   const [context, setContext] = useState<string | null>(null)
@@ -28,7 +29,11 @@ export default function NextActionsScreen() {
   async function complete(id: string) {
     if (completing.current.has(id)) return
     completing.current.add(id)
-    try { await completeTask(list.userId, id); list.remove(id); setError(null) }
+    try {
+      const { projectId } = await completeTask(list.userId, id)
+      list.remove(id); setError(null)
+      if (projectId) askForNextProjectStep()
+    }
     catch { setError('Unable to complete task. Please try again.') }
     finally { completing.current.delete(id) }
   }
