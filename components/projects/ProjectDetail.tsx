@@ -23,6 +23,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { CheckCircle2, Loader2, ArrowRight, GripVertical } from 'lucide-react'
+import { DoneCheckbox } from '@/components/tasks/DoneCheckbox'
 import { cn } from '@/lib/utils/cn'
 import type { Project, Task, RoughPlanItem } from '@/lib/types'
 import {
@@ -387,30 +388,7 @@ function FirstStepCard({
 }) {
   return (
     <div className="flex items-start gap-3 px-4 py-4 rounded-xl bg-indigo-500/[0.07] border border-indigo-500/[0.15]">
-      <button
-        onClick={onComplete}
-        disabled={isPending || task.status !== 'next_actions'}
-        className={cn(
-          'mt-0.5 flex-shrink-0 w-[20px] h-[20px] rounded-full border-2',
-          'flex items-center justify-center transition-all duration-150',
-          'border-indigo-400/50 hover:border-indigo-400 hover:bg-indigo-400/15',
-          'disabled:opacity-50 group/check'
-        )}
-        aria-label={`Mark "${task.title}" as done`}
-      >
-        <svg
-          className="w-3 h-3 text-indigo-400 opacity-0 group-hover/check:opacity-100 transition-opacity duration-150"
-          fill="none"
-          viewBox="0 0 10 10"
-          stroke="currentColor"
-          strokeWidth={2.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M1.5 5l2.5 2.5 4.5-4.5" />
-        </svg>
-      </button>
+      <DoneCheckbox title={task.title} checked={false} onClick={onComplete} disabled={isPending || task.status !== 'next_actions'} className="mt-0.5" />
 
       <div className="flex-1 min-w-0">
         <p className="text-sm leading-snug" style={{ color: 'var(--text-primary)' }}><LinkifiedText text={task.title} /></p>

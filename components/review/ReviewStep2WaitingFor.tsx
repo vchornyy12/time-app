@@ -1,7 +1,8 @@
 'use client'
 
 
-import { CheckCircle2, ArrowRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
+import { DoneCheckbox } from '@/components/tasks/DoneCheckbox'
 import { cn } from '@/lib/utils/cn'
 import { useReviewTasks } from '@/lib/hooks/useReviewTasks'
 import { ReviewError } from './ReviewError'
@@ -54,6 +55,7 @@ export function ReviewStep2WaitingFor({ onNext, onItemSelect }: ReviewStep2Waiti
                 )}
                 style={!overdue ? { background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' } : undefined}
               >
+                <DoneCheckbox title={task.title} checked={false} onClick={() => handleDone(task.id)} disabled={isPending} className="mt-0.5" />
                 <div className="flex-1 min-w-0">
                   {/* Not a <button>: the title can contain links, and links can't sit inside a button */}
                   <div
@@ -89,16 +91,6 @@ export function ReviewStep2WaitingFor({ onNext, onItemSelect }: ReviewStep2Waiti
                   </div>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0 mt-0.5">
-                  <button
-                    onClick={() => handleDone(task.id)}
-                        disabled={isPending}
-                    className="p-1.5 rounded-lg hover:text-emerald-300 hover:bg-emerald-500/10 transition-all duration-150"
-                    style={{ color: 'var(--text-muted)' }}
-                    title="Mark done"
-                    aria-label={`Mark "${task.title}" as done`}
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                  </button>
                   <button
                     onClick={() => handleActivate(task.id)}
                         disabled={isPending}

@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useFocusEffect } from 'expo-router'
-import type { Project } from '../../lib/types'
 import { supabase } from '../lib/supabase'
 import { completeTask, completeWaitingFor, syncCalendar, type CalendarSyncResult, type TaskStatus } from '../lib/tasks'
 import { useTaskList } from '../lib/use-task-list'
 import { askForNextProjectStep } from '../lib/project-step-prompt'
+import { useDeferredDone } from '../lib/use-deferred-done'
+import { UndoBar } from './UndoBar'
 import { TaskRow } from './TaskRow'
 import { TaskEditor } from './TaskEditor'
 import { EmptyState } from './EmptyState'
-import { ProjectCard } from './ProjectCard'
+import { ProjectCard, type ProjectWithStep } from './ProjectCard'
 
 // Lists shared by the Lists tab and the Weekly Review.
 
@@ -28,40 +29,29 @@ export function TaskListView({ status }: { status: TaskStatus }) {
     } catch { Alert.alert('Unable to restore', 'Reload the list and try again.') }
     finally { pending.current = false }
   }
-  async function complete(id: string) {
-    if (pending.current) return
-    pending.current = true
-    try {
-      const { projectId } = await completeTask(list.userId, id)
-      list.remove(id)
-      if (projectId) askForNextProjectStep()
-    } catch { Alert.alert('Unable to complete task', 'Reload the list and try again.') }
-    finally { pending.current = false }
-  }
-  // GTD: when the other person delivers, the Waiting For item is complete.
-  async function markDone(id: string) {
-    if (pending.current) return
-    pending.current = true
-    try {
-      await completeWaitingFor(id)
-      list.remove(id)
-    } catch (failure) { Alert.alert('Unable to mark done', failure instanceof Error ? failure.message : 'Reload the list and try again.') }
-    finally { pending.current = false }
-  }
+  // Lists where a task can be finished. Waiting For: the other person delivered (GTD),
+  // which runs on the server so the Google reminder is removed too.
+  const canComplete = status === 'next_actions' || status === 'calendar' || status === 'waiting_for'
+  const done = useDeferredDone(async id => {
+    if (status === 'waiting_for') { await completeWaitingFor(id); list.remove(id); return }
+    const { projectId } = await completeTask(list.userId, id)
+    list.remove(id)
+    if (projectId) askForNextProjectStep()
+  }, message => Alert.alert('Unable to mark done', message || 'Reload the list and try again.'))
   return <View style={styles.container}>
     {list.error && <Text accessibilityRole="alert" style={styles.error}>{list.error}</Text>}
     {status === 'calendar' && <CalendarSync unsynced={list.tasks.filter(task => task.scheduled_at && !task.google_calendar_event_id).length} onSynced={() => { void list.reload() }} />}
-    <FlatList data={list.tasks} keyExtractor={task => task.id} contentContainerStyle={styles.body} initialNumToRender={12} windowSize={7}
+    <FlatList data={list.tasks.filter(task => !done.isHidden(task.id))} keyExtractor={task => task.id} contentContainerStyle={styles.body} initialNumToRender={12} windowSize={7}
       refreshControl={<RefreshControl refreshing={list.loading} onRefresh={list.reload} tintColor="#3ECF8E" />} onEndReached={() => { void list.loadMore() }} onEndReachedThreshold={0.3}
       ListEmptyComponent={list.loading ? null : <EmptyState message="Nothing here yet." />} ListFooterComponent={list.loading ? <ActivityIndicator color="#3ECF8E" /> : null}
       renderItem={({ item }) => <View style={styles.card}>
-        <TaskRow title={item.title} context={item.contexts?.join(' · ')} isRecurring={!!item.recurrence_rule} source={item.source} onOpen={() => setSelected(item.id)} onComplete={status === 'next_actions' || status === 'calendar' ? () => complete(item.id) : undefined} />
+        <TaskRow title={item.title} context={item.contexts?.join(' · ')} isRecurring={!!item.recurrence_rule} source={item.source} onOpen={() => setSelected(item.id)} checked={done.isChecked(item.id)} onComplete={canComplete ? () => done.markDone(item) : undefined} />
         {item.scheduled_at && <Text style={styles.meta}>Scheduled: {new Date(item.scheduled_at).toLocaleString()}</Text>}
         {item.delegated_to && <Text style={styles.meta}>Waiting for: {item.delegated_to}</Text>}
         {item.due_date && <Text style={styles.meta}>{status === 'someday_maybe' ? 'Review' : 'Expected'}: {item.due_date}</Text>}
-        {status === 'waiting_for' && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Mark ${item.title} as done`} onPress={() => { void markDone(item.id) }}><Text style={styles.link}>Mark done: they delivered</Text></TouchableOpacity>}
         {status === 'trash' && <TouchableOpacity accessibilityRole="button" onPress={() => { void restore(item.id) }}><Text style={styles.link}>Restore to Inbox</Text></TouchableOpacity>}
       </View>} />
+    {done.toast && <UndoBar title={done.toast.title} onUndo={done.undo} />}
     <TaskEditor taskId={selected} userId={list.userId} onClose={() => setSelected(null)} onSaved={() => { setSelected(null); void list.reload() }} />
   </View>
 }
@@ -99,12 +89,12 @@ function CalendarSync({ unsynced, onSynced }: { unsynced: number; onSynced: () =
 }
 /** Projects, newest first. `activeOnly` hides finished ones (used by the Weekly Review). */
 export function ProjectsList({ userId, activeOnly = false }: { userId: string; activeOnly?: boolean }) {
-  const [rows, setRows] = useState<Project[]>([])
+  const [rows, setRows] = useState<ProjectWithStep[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
   const request = useRef<AbortController | null>(null)
-  const cursor = useRef<Project | null>(null)
+  const cursor = useRef<ProjectWithStep | null>(null)
   const more = useRef(true)
   const load = useCallback(async (reset: boolean) => {
     if (!userId || (!reset && (request.current || !more.current))) return
@@ -113,13 +103,13 @@ export function ProjectsList({ userId, activeOnly = false }: { userId: string; a
     if (reset) { cursor.current = null; more.current = true }
     setLoading(true)
     try {
-      let query = supabase.from('projects').select('id, title, completion_criteria, rough_plan, first_step_task_id, status, created_at, updated_at, user_id').eq('user_id', userId)
+      let query = supabase.from('projects').select('id, title, completion_criteria, rough_plan, first_step_task_id, status, created_at, updated_at, user_id, first_step:tasks!first_step_task_id(id, title, status)').eq('user_id', userId)
       if (activeOnly) query = query.eq('status', 'active')
       if (cursor.current) query = query.or(`created_at.lt.${cursor.current.created_at},and(created_at.eq.${cursor.current.created_at},id.lt.${cursor.current.id})`)
       const { data, error } = await query.order('created_at', { ascending: false }).order('id', { ascending: false }).limit(50).abortSignal(controller.signal)
       if (error) throw error
       if (controller.signal.aborted) return
-      const page = (data ?? []) as Project[]
+      const page = (data ?? []) as unknown as ProjectWithStep[]
       more.current = page.length === 50
       if (page.length) cursor.current = page[page.length - 1]
       setRows(previous => reset ? page : [...new Map([...previous, ...page].map(p => [p.id, p])).values()]); setError(false)
@@ -130,7 +120,7 @@ export function ProjectsList({ userId, activeOnly = false }: { userId: string; a
   return <View style={styles.container}>{error && <Text style={styles.error}>Unable to load projects. Pull to refresh.</Text>}<FlatList data={rows} keyExtractor={project => project.id} contentContainerStyle={styles.body}
     refreshControl={<RefreshControl refreshing={loading} onRefresh={() => { void load(true) }} tintColor="#3ECF8E" />} onEndReached={() => { void load(false) }}
     ListEmptyComponent={loading ? null : <EmptyState message="No projects yet." />} ListFooterComponent={loading ? <ActivityIndicator color="#3ECF8E" /> : null}
-    renderItem={({ item }) => <ProjectCard project={item} onOpenTask={setSelected} onChanged={() => { void load(true) }} />} />
+    renderItem={({ item }) => <ProjectCard project={item} userId={userId} onOpenTask={setSelected} onChanged={() => { void load(true) }} />} />
     <TaskEditor taskId={selected} userId={userId} onClose={() => setSelected(null)} onSaved={() => { setSelected(null); void load(true) }} />
   </View>
 }

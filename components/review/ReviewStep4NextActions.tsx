@@ -1,7 +1,8 @@
 'use client'
 
 
-import { CheckCircle2, Bookmark, Trash2 } from 'lucide-react'
+import { Bookmark, Trash2 } from 'lucide-react'
+import { DoneCheckbox } from '@/components/tasks/DoneCheckbox'
 import { useReviewTasks } from '@/lib/hooks/useReviewTasks'
 import { ReviewError } from './ReviewError'
 import { markTaskDone, deleteTask } from '@/lib/actions/tasks'
@@ -57,6 +58,7 @@ export function ReviewStep4NextActions({ onNext, onItemSelect }: ReviewStep4Next
                     className="flex items-center gap-3 px-4 py-3 rounded-xl border"
                     style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                   >
+                    <DoneCheckbox title={task.title} checked={false} onClick={() => handleDone(task.id)} disabled={isPending} />
                     <button
                       type="button"
                       onClick={() => onItemSelect?.({ type: 'task', id: task.id })}
@@ -66,16 +68,6 @@ export function ReviewStep4NextActions({ onNext, onItemSelect }: ReviewStep4Next
                       {task.title}
                     </button>
                     <div className="flex items-center gap-1 flex-shrink-0">
-                      <button
-                        onClick={() => handleDone(task.id)}
-                        disabled={isPending}
-                        className="p-1.5 rounded-lg hover:text-emerald-300 hover:bg-emerald-500/10 transition-all duration-150"
-                        style={{ color: 'var(--text-muted)' }}
-                        title="Mark done"
-                        aria-label={`Mark "${task.title}" as done`}
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                      </button>
                       <button
                         onClick={() => handleDefer(task.id)}
                         disabled={isPending}

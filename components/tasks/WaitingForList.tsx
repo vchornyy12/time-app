@@ -2,7 +2,7 @@
 
 import { useState, useOptimistic, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Inbox, Trash2, Check, CheckCircle2, Calendar } from 'lucide-react'
+import { Inbox, Trash2, Check, Calendar } from 'lucide-react'
 import { cn } from '@/lib/utils/cn'
 import type { Task } from '@/lib/types'
 import {
@@ -12,7 +12,9 @@ import {
   toggleDelegationCommunicated,
   updateWaitingForDueDate,
 } from '@/lib/actions/tasks'
-import { EmptyState, ConfirmDeleteModal } from '@/components/ui'
+import { EmptyState, ConfirmDeleteModal, Toast } from '@/components/ui'
+import { DoneCheckbox } from './DoneCheckbox'
+import { useDeferredDone, UNDO_WINDOW_MS } from '@/lib/hooks/useDeferredDone'
 import { LinkifiedText } from '@/components/ui/LinkifiedText'
 import { DateTimePicker } from '@/components/ui/DateTimePicker'
 
@@ -41,13 +43,13 @@ export function WaitingForList({ tasks }: WaitingForListProps) {
   }
 
   // GTD: when the other person delivers, the Waiting For item is complete.
-  function handleDone(taskId: string) {
-    startTransition(async () => {
-      applyOptimistic(taskId)
-      await markTaskDone(taskId)
-      router.refresh()
-    })
-  }
+  // Same as Next Actions and Calendar: ticked at once, 5 s to undo, then saved.
+  const [saveError, setSaveError] = useState(false)
+  const done = useDeferredDone(
+    (id) => markTaskDone(id).then(() => router.refresh()),
+    () => setSaveError(true)
+  )
+  const visibleTasks = optimisticTasks.filter((t) => !done.isHidden(t.id))
 
   function handleConfirmDelete() {
     if (!pendingDelete) return
@@ -60,29 +62,48 @@ export function WaitingForList({ tasks }: WaitingForListProps) {
     })
   }
 
-  if (optimisticTasks.length === 0) {
+  const toast = done.toast ? (
+    <Toast
+      key={done.toast.id}
+      message={`Done: "${done.toast.title.length > 40 ? done.toast.title.slice(0, 40) + '…' : done.toast.title}"`}
+      onUndo={done.undo}
+      onDismiss={done.dismissToast}
+      duration={UNDO_WINDOW_MS}
+    />
+  ) : saveError ? (
+    <Toast message="Could not mark it done. Please retry." onDismiss={() => setSaveError(false)} duration={8000} />
+  ) : null
+
+  if (visibleTasks.length === 0) {
     return (
-      <EmptyState
-        icon="⏳"
-        title="Nothing delegated right now."
-        description="Items waiting on others will appear here after you process them."
-      />
+      <>
+        <EmptyState
+          icon="⏳"
+          title="Nothing delegated right now."
+          description="Items waiting on others will appear here after you process them."
+        />
+        {toast}
+      </>
     )
   }
-
   return (
     <>
       <ul className="flex flex-col gap-2" aria-label="Waiting for tasks">
-        {optimisticTasks.map((task) => (
+        {visibleTasks.map((task) => (
           <WaitingForCard
             key={task.id}
             task={task}
-            onDone={() => handleDone(task.id)}
+            isChecked={done.isChecked(task.id)}
+            isCompleting={done.isLeaving(task.id)}
+            onAnimationEnd={() => done.hide(task.id)}
+            onDone={() => done.markDone(task)}
             onMoveToInbox={() => handleMoveToInbox(task.id)}
             onDelete={() => setPendingDelete({ id: task.id, title: task.title })}
           />
         ))}
       </ul>
+
+      {toast}
 
       <ConfirmDeleteModal
         open={!!pendingDelete}
@@ -98,11 +119,17 @@ export function WaitingForList({ tasks }: WaitingForListProps) {
 
 function WaitingForCard({
   task,
+  isChecked,
+  isCompleting,
+  onAnimationEnd,
   onDone,
   onMoveToInbox,
   onDelete,
 }: {
   task: Task
+  isChecked: boolean
+  isCompleting: boolean
+  onAnimationEnd: () => void
   onDone: () => void
   onMoveToInbox: () => void
   onDelete: () => void
@@ -134,15 +161,17 @@ function WaitingForCard({
   }
 
   return (
-    <li className="group flex items-start gap-3 px-4 py-4 rounded-xl border transition-all duration-150" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
-      {/* Status dot */}
-      <div
-        className={cn(
-          'mt-2.5 w-2 h-2 rounded-full flex-shrink-0 transition-colors duration-300',
-          communicated ? 'bg-green-400/60' : 'bg-amber-400'
-        )}
-        aria-hidden="true"
-      />
+    <li
+      className={cn(
+        'group flex items-start gap-3 px-4 py-4 rounded-xl border transition-all duration-150',
+        isChecked && 'pointer-events-none',
+        isCompleting && 'animate-task-complete-out'
+      )}
+      style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+      onAnimationEnd={isCompleting ? onAnimationEnd : undefined}
+    >
+      {/* Done: they delivered. Same place as on every other list. */}
+      <DoneCheckbox title={task.title} checked={isChecked} onClick={onDone} className="mt-0.5" />
 
       {/* Content */}
       <div className="flex-1 min-w-0">
@@ -244,15 +273,6 @@ function WaitingForCard({
       {/* Hover / focus-within actions */}
       {!isEditingDate && (
         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 flex-shrink-0 mt-0.5">
-          <button
-            onClick={onDone}
-            className="p-1.5 rounded-lg hover:text-green-300 hover:bg-green-500/10 transition-all duration-150"
-            style={{ color: 'var(--text-muted)' }}
-            aria-label={`Mark "${task.title}" as done`}
-            title="Done: they delivered"
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" />
-          </button>
           <button
             onClick={() => { setEditDate(task.due_date ?? ''); setIsEditingDate(true) }}
             className="p-1.5 rounded-lg transition-all duration-150"

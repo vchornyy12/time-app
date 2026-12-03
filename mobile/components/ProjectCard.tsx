@@ -2,10 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { randomUUID } from 'expo-crypto'
 import type { Project } from '../../lib/types'
-import { addNextStep, completeProject, promotePlanItem } from '../lib/tasks'
+import { addNextStep, completeProject, completeTask, promotePlanItem } from '../lib/tasks'
+import { TaskRow } from './TaskRow'
+
+export type ProjectWithStep = Project & { first_step?: { id: string; title: string; status: string } | null }
 
 interface Props {
-  project: Project
+  project: ProjectWithStep
+  userId: string
   onOpenTask: (taskId: string) => void
   /** Something changed on the server: reload the projects. */
   onChanged: () => void
@@ -15,7 +19,7 @@ interface Props {
  * A project with its outcome and plan. When it has no next action (its last step
  * was just done), it asks for the next one, the same as the web project page.
  */
-export function ProjectCard({ project, onOpenTask, onChanged }: Props) {
+export function ProjectCard({ project, userId, onOpenTask, onChanged }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [text, setText] = useState('')
@@ -65,9 +69,16 @@ export function ProjectCard({ project, onOpenTask, onChanged }: Props) {
     {!!project.completion_criteria && <Text style={styles.text}>Outcome: {project.completion_criteria}</Text>}
     {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
 
-    {project.first_step_task_id && <TouchableOpacity accessibilityRole="button" onPress={() => onOpenTask(project.first_step_task_id!)}>
-      <Text style={styles.link}>Open next action</Text>
-    </TouchableOpacity>}
+    {project.first_step_task_id && (project.first_step
+      // The next action, with the same done circle as every list. Done here, the card then asks for the next step.
+      ? <View style={styles.next}>
+        <Text style={styles.meta}>Next action</Text>
+        <TaskRow title={project.first_step.title} onOpen={() => onOpenTask(project.first_step!.id)}
+          onComplete={project.first_step.status === 'next_actions' && !busy ? () => run(async () => { await completeTask(userId, project.first_step!.id) }) : undefined} />
+      </View>
+      : <TouchableOpacity accessibilityRole="button" onPress={() => onOpenTask(project.first_step_task_id!)}>
+        <Text style={styles.link}>Open next action</Text>
+      </TouchableOpacity>)}
 
     {needsNextAction ? <View style={styles.next}>
       <Text style={styles.question}>What&apos;s the next action?</Text>

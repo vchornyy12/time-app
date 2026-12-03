@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useFocusEffect } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -9,6 +9,8 @@ import { TaskEditor } from '../../components/TaskEditor'
 import { completeTask, fetchUserContexts } from '../../lib/tasks'
 import { useTaskList } from '../../lib/use-task-list'
 import { askForNextProjectStep } from '../../lib/project-step-prompt'
+import { useDeferredDone } from '../../lib/use-deferred-done'
+import { UndoBar } from '../../components/UndoBar'
 
 export default function NextActionsScreen() {
   const [context, setContext] = useState<string | null>(null)
@@ -16,7 +18,6 @@ export default function NextActionsScreen() {
   const [selected, setSelected] = useState<string | null>(null)
   const [contexts, setContexts] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
-  const completing = useRef(new Set<string>())
   useFocusEffect(useCallback(() => {
     const controller = new AbortController()
     setContexts([])
@@ -26,29 +27,24 @@ export default function NextActionsScreen() {
     return () => controller.abort()
   }, [list.userId]))
   const choices = [...new Set([...DEFAULT_CONTEXTS, ...contexts, ...list.tasks.flatMap(task => task.contexts ?? []), ...(context ? [context] : [])])]
-  async function complete(id: string) {
-    if (completing.current.has(id)) return
-    completing.current.add(id)
-    try {
-      const { projectId } = await completeTask(list.userId, id)
-      list.remove(id); setError(null)
-      if (projectId) askForNextProjectStep()
-    }
-    catch { setError('Unable to complete task. Please try again.') }
-    finally { completing.current.delete(id) }
-  }
+  const done = useDeferredDone(async id => {
+    const { projectId } = await completeTask(list.userId, id)
+    list.remove(id); setError(null)
+    if (projectId) askForNextProjectStep()
+  }, () => setError('Unable to complete task. Please try again.'))
   return <SafeAreaView edges={['bottom']} style={styles.container}>
     <View><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
       {[null, ...choices].map(value => <TouchableOpacity key={value ?? 'all'} accessibilityRole="button" accessibilityState={{ selected: context === value }} onPress={() => setContext(value)} style={[styles.chip, context === value && styles.selected]}><Text style={styles.text}>{value ?? 'All contexts'}</Text></TouchableOpacity>)}
     </ScrollView></View>
     {(error || list.error) && <Text accessibilityRole="alert" style={styles.error}>{error || list.error}</Text>}
-    <FlatList data={list.tasks} keyExtractor={task => task.id} contentContainerStyle={styles.list}
+    <FlatList data={list.tasks.filter(task => !done.isHidden(task.id))} keyExtractor={task => task.id} contentContainerStyle={styles.list}
       refreshControl={<RefreshControl refreshing={list.loading} onRefresh={list.reload} tintColor="#3ECF8E" />}
       initialNumToRender={12} windowSize={7} onEndReachedThreshold={0.3} onEndReached={() => { void list.loadMore() }}
       ListEmptyComponent={list.loading ? null : <EmptyState message={context ? 'No next actions in this context.' : 'Process an inbox item to add your next action.'} />}
       ListFooterComponent={list.loading ? <ActivityIndicator color="#3ECF8E" /> : null}
       ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
-      renderItem={({ item }) => <TaskRow title={item.title} context={item.contexts?.join(' · ')} isRecurring={!!item.recurrence_rule} onOpen={() => setSelected(item.id)} onComplete={() => complete(item.id)} />} />
+      renderItem={({ item }) => <TaskRow title={item.title} context={item.contexts?.join(' · ')} isRecurring={!!item.recurrence_rule} onOpen={() => setSelected(item.id)} checked={done.isChecked(item.id)} onComplete={() => done.markDone(item)} />} />
+    {done.toast && <UndoBar title={done.toast.title} onUndo={done.undo} />}
     <TaskEditor taskId={selected} userId={list.userId} onClose={() => setSelected(null)} onSaved={() => { setSelected(null); void list.reload() }} />
   </SafeAreaView>
 }

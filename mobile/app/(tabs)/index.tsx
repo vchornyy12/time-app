@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import { View, SectionList, TouchableOpacity, Text, RefreshControl, StyleSheet, ActivityIndicator } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { TaskRow } from '../../components/TaskRow'
@@ -8,6 +8,8 @@ import { TaskEditor } from '../../components/TaskEditor'
 import { useTaskList } from '../../lib/use-task-list'
 import { completeTask } from '../../lib/tasks'
 import { askForNextProjectStep } from '../../lib/project-step-prompt'
+import { useDeferredDone } from '../../lib/use-deferred-done'
+import { UndoBar } from '../../components/UndoBar'
 
 export default function TodayScreen() {
   const calendar = useTaskList('calendar')
@@ -15,26 +17,19 @@ export default function TodayScreen() {
   const [captureOpen, setCaptureOpen] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
   const [completionError, setCompletionError] = useState<string | null>(null)
-  const completing = useRef(new Set<string>())
+  const done = useDeferredDone(async id => {
+    const { projectId } = await completeTask(calendar.userId, id)
+    calendar.remove(id); nextActions.remove(id)
+    setCompletionError(null)
+    if (projectId) askForNextProjectStep()
+  }, () => setCompletionError('Unable to complete task. Please try again.'))
   const sections = [
-    { title: 'TODAY', data: calendar.tasks, remove: calendar.remove },
-    { title: 'NEXT ACTIONS', data: nextActions.tasks, remove: nextActions.remove },
+    { title: 'TODAY', data: calendar.tasks.filter(task => !done.isHidden(task.id)) },
+    { title: 'NEXT ACTIONS', data: nextActions.tasks.filter(task => !done.isHidden(task.id)) },
   ].filter(section => section.data.length > 0)
   const error = completionError || calendar.error || nextActions.error
   async function refresh() {
     await Promise.all([calendar.reload(), nextActions.reload()])
-  }
-
-  async function handleCompleteTask(taskId: string, remove: (id: string) => void) {
-    if (completing.current.has(taskId)) return
-    completing.current.add(taskId)
-    try {
-      const { projectId } = await completeTask(calendar.userId, taskId)
-      remove(taskId)
-      setCompletionError(null)
-      if (projectId) askForNextProjectStep()
-    } catch { setCompletionError('Unable to complete task. Please try again.') }
-    finally { completing.current.delete(taskId) }
   }
 
   return (
@@ -61,13 +56,15 @@ export default function TodayScreen() {
             context={item.contexts?.[0] ?? null}
             isRecurring={!!item.recurrence_rule}
             source={item.source}
-            onComplete={() => handleCompleteTask(item.id, section.remove)}
+            checked={done.isChecked(item.id)}
+            onComplete={() => done.markDone(item)}
           />
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         SectionSeparatorComponent={() => <View style={styles.sectionSeparator} />}
         stickySectionHeadersEnabled={false}
       />
+      {done.toast && <UndoBar title={done.toast.title} onUndo={done.undo} bottom={88} />}
       <TouchableOpacity style={styles.fab} accessibilityRole="button" accessibilityLabel="Capture a task" disabled={!calendar.userId} onPress={() => setCaptureOpen(true)}>
         <Text style={styles.fabText}>+</Text>
       </TouchableOpacity>
