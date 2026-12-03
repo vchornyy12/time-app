@@ -2,6 +2,18 @@
 
 Android app releases. The web app at [time24.pro](https://time24.pro) deploys continuously from `main`.
 
+## [1.0.9] - 2026-12-03
+
+### Changed
+- **Mark done is in one place on every list.** The done circle is always first in the row, on the left, on Today, Next Actions, Calendar, Waiting For, the Weekly Review lists and a project's next step. Same as the web app.
+- **Undo after marking done.** The task is saved as done after 5 seconds; tap Undo before then to keep it. Leaving the app saves it at once.
+- Waiting For: the "Mark done: they delivered" link is replaced by the done circle.
+- Projects: each project card shows its next action with a done circle.
+- A larger tap area for the done circle (44 dp), and it stays by the first line when a title wraps.
+
+### Permissions
+- No changes.
+
 ## [1.0.8] - 2026-12-03
 
 ### Added
@@ -39,6 +51,7 @@ Android app releases. The web app at [time24.pro](https://time24.pro) deploys co
 ### Changed
 - Release builds are signed with a dedicated release key, and the APK check verifies that key. Later versions install over this one.
 
+[1.0.9]: https://github.com/vchornyy12/time-app/compare/android-v1.0.8...android-v1.0.9
 [1.0.8]: https://github.com/vchornyy12/time-app/compare/android-v1.0.7...android-v1.0.8
 [1.0.7]: https://github.com/vchornyy12/time-app/compare/android-v1.0.6...android-v1.0.7
 [1.0.6]: https://github.com/vchornyy12/time-app/compare/android-v1.0.5...android-v1.0.6
