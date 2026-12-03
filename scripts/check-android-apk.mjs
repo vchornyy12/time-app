@@ -33,7 +33,7 @@ const checks = {
   notDebuggable: !trueAttribute('debuggable'),
   backupDisabled: falseAttribute('allowBackup'),
   cleartextDisabled: falseAttribute('usesCleartextTraffic'),
-  minimalPermissions: permissions.every(permission => ['android.permission.INTERNET', 'android.permission.VIBRATE', 'com.gtdcompanion.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'].includes(permission)),
+  minimalPermissions: permissions.every(permission => ['android.permission.INTERNET', 'android.permission.VIBRATE', 'android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED', 'com.gtdcompanion.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'].includes(permission)),
   encryptedSessionAdapter: bundle.includes('secure-index'),
   noRecognizedPrivateCredentials: !privilegedJwt && !/GOCSPX-[\w-]{20,}|sb_secret_[\w-]{20,}/.test(bundle),
   releaseCertificate: !debugSigning || process.argv.includes('--allow-debug-signature'),

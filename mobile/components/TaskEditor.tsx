@@ -6,6 +6,9 @@ import { contexts as contextsSchema, title as titleSchema } from '../../lib/vali
 import { fetchTaskDetail, fetchUserContexts, saveTaskDetail, type TaskDetail } from '../lib/tasks'
 import { InboxProcessing } from './InboxProcessing'
 import { TaskActions } from './TaskActions'
+import { AttachmentsSection } from './AttachmentsSection'
+import { LinkifiedText } from './LinkifiedText'
+import { splitLinks } from '../../lib/text/links'
 import { proposalSummary, sourceLabel } from '../../lib/task-source'
 
 interface Props { taskId: string | null; userId: string; onClose: () => void; onSaved: () => void; startProcessing?: boolean }
@@ -106,6 +109,8 @@ function Editor({ taskId, userId, onClose, onSaved, startProcessing = false }: P
             {task.status === 'inbox' && <Text style={styles.hint}>Save any edits, then process this item with the GTD guide.</Text>}
             <Text style={styles.label}>Title</Text>
             <TextInput accessibilityLabel="Task title" value={title} onChangeText={setTitle} editable={!saving} multiline style={styles.input} placeholderTextColor="#999" />
+            {/* The title field can't hold tappable links, so list them under it. */}
+            {splitLinks(task.title).filter(part => part.type === 'link').map((part, i) => <LinkifiedText key={i} text={part.value} style={styles.hint} />)}
             <Text style={styles.label}>Contexts</Text>
             <View style={styles.chips}>{choices.map(context => <TouchableOpacity key={context} accessibilityRole="checkbox" accessibilityLabel={context} accessibilityState={{ checked: contexts.includes(context), disabled: saving }} disabled={saving} onPress={() => toggle(context)} style={[styles.chip, contexts.includes(context) && styles.selected]}><Text style={styles.text}>{context}</Text></TouchableOpacity>)}</View>
             <View style={styles.customRow}><TextInput accessibilityLabel="New task context" style={[styles.input, { flex: 1 }]} placeholder="@custom context" placeholderTextColor="#999" value={custom} onChangeText={setCustom} editable={!saving} autoCapitalize="none" onSubmitEditing={addContext} /><TouchableOpacity accessibilityRole="button" accessibilityLabel="Add context" onPress={addContext} disabled={saving || !custom.trim()} style={styles.add}><Text style={styles.link}>Add</Text></TouchableOpacity></View>
@@ -115,6 +120,7 @@ function Editor({ taskId, userId, onClose, onSaved, startProcessing = false }: P
             {task.delegated_to && <Text style={styles.hint}>Waiting for: {task.delegated_to}</Text>}
             {task.recurrence_rule && <Text style={styles.hint}>Repeats: {task.recurrence_rule}</Text>}
             <SourceDetails task={task} />
+            <AttachmentsSection userId={userId} taskId={task.id} />
             <TouchableOpacity accessibilityRole="button" onPress={() => { void save(false) }} disabled={saving} style={[styles.button, styles.secondary, saving && styles.disabled]}><Text style={styles.text}>Save changes</Text></TouchableOpacity>
             {task.status === 'inbox' && <TouchableOpacity accessibilityRole="button" onPress={() => { if (dirty) { setError('Save your changes before processing this item.'); return } setProcessing(true) }} disabled={saving} style={[styles.button, saving && styles.disabled]}><Text style={styles.primaryText}>Process Inbox item</Text></TouchableOpacity>}
             {saving && <ActivityIndicator color="#3ECF8E" />}
@@ -132,9 +138,9 @@ function SourceDetails({ task }: { task: TaskDetail }) {
   const url = task.source_url?.startsWith('https://') ? task.source_url : null
   return <View style={styles.source}>
     <Text style={styles.label}>CAPTURED FROM {sourceLabel(task.source).toUpperCase()}</Text>
-    {task.source_quote && <Text style={styles.quote}>{task.source_quote}</Text>}
+    {task.source_quote && <LinkifiedText text={task.source_quote} style={styles.quote} />}
     {suggestion ? <Text style={styles.hint}>Suggested: {suggestion}</Text> : null}
-    {task.agent_proposal?.notes ? <Text style={styles.hint}>{task.agent_proposal.notes}</Text> : null}
+    {task.agent_proposal?.notes ? <LinkifiedText text={task.agent_proposal.notes} style={styles.hint} /> : null}
     {url && <TouchableOpacity accessibilityRole="link" onPress={() => { void Linking.openURL(url).catch(() => Alert.alert('Unable to open the source link.')) }}><Text style={styles.link}>Open source</Text></TouchableOpacity>}
   </View>
 }

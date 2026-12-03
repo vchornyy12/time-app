@@ -18,10 +18,12 @@ interface CaptureModalProps {
   onClose: () => void
   userId: string
   onCreated: () => void
+  /** Prefilled text, e.g. what another app shared with time24. */
+  initialTitle?: string
 }
 
-export function CaptureModal({ visible, onClose, onCreated, userId }: CaptureModalProps) {
-  const [title, setTitle] = useState('')
+export function CaptureModal({ visible, onClose, onCreated, userId, initialTitle = '' }: CaptureModalProps) {
+  const [title, setTitle] = useState(initialTitle)
   const [loading, setLoading] = useState(false)
   const pending = useRef(false)
   const attempt = useRef<{ title: string; userId: string; id: string } | null>(null)

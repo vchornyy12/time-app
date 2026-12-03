@@ -7,6 +7,8 @@ vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' 
 vi.mock('./tasks', () => ({ fetchTaskDetail: mocks.load, fetchUserContexts: mocks.contexts, saveTaskDetail: mocks.save }))
 vi.mock('../components/InboxProcessing', () => ({ InboxProcessing: 'Wizard' }))
 vi.mock('../components/TaskActions', () => ({ TaskActions: 'TaskActions' }))
+vi.mock('../components/AttachmentsSection', () => ({ AttachmentsSection: 'Attachments' }))
+vi.mock('../components/LinkifiedText', () => ({ LinkifiedText: 'Linkified' }))
 import { TaskEditor } from '../components/TaskEditor'
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 const task = { id: 'task', title: 'Read invoice', contexts: ['@office'], status: 'inbox', updated_at: 'version' }

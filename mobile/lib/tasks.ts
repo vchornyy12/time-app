@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { notifyTasksChanged } from './task-events'
 import type { AgentSuggestion, Task } from '@shared/types'
 import { contexts as contextsSchema, taskId as taskIdSchema, title as titleSchema } from '../../lib/validation/schemas'
 
@@ -65,6 +66,7 @@ export async function saveTaskDetail(userId: string, task: TaskDetail, input: { 
     .eq('updated_at', task.updated_at).select(DETAIL_COLUMNS).single()
   if (error) throw error
   if (!data) throw new Error('Task changed. Reload it before saving.')
+  notifyTasksChanged()
   return data as TaskDetail
 }
 
@@ -88,6 +90,7 @@ export async function completeTask(userId: string, taskId: string): Promise<{ pr
   if (current.project_id && current.status === 'next_actions') {
     const { error } = await supabase.rpc('complete_project_step', { p_project_id: current.project_id, p_task_id: taskId })
     if (error) throw error
+    notifyTasksChanged()
     return { projectId: current.project_id }
   }
   const { data, error } = await supabase.from('tasks')
@@ -101,6 +104,7 @@ export async function completeTask(userId: string, taskId: string): Promise<{ pr
       .eq('first_step_task_id', taskId).eq('user_id', userId)
     if (projectError) throw projectError
   }
+  notifyTasksChanged()
   return { projectId: data.project_id ?? null }
 }
 
@@ -130,6 +134,7 @@ async function postToServer<T>(path: string, body: unknown, fallbackError: strin
     })
     const result = await response.json()
     if (!response.ok || !result.ok) throw new Error(typeof result.error === 'string' ? result.error : fallbackError)
+    notifyTasksChanged()
     return result.result as T
   } finally { clearTimeout(timer) }
 }

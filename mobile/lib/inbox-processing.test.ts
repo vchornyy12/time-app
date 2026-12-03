@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ process: vi.fn(), alert: vi.fn(), picker: vi.fn() }))
 vi.mock('react-native', () => ({ ActivityIndicator: 'Spinner', Alert: { alert: mocks.alert }, KeyboardAvoidingView: 'KeyboardView', Modal: 'Modal', Platform: { OS: 'android' }, ScrollView: 'ScrollView', StyleSheet: { create: (v: unknown) => v }, Text: 'Text', TextInput: 'TextInput', TouchableOpacity: 'Button', View: 'View' }))
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }))
-vi.mock('@react-native-community/datetimepicker', () => ({ DateTimePickerAndroid: { open: mocks.picker } }))
+vi.mock('@react-native-community/datetimepicker', () => ({ default: () => null, DateTimePickerAndroid: { open: mocks.picker } }))
 vi.mock('./tasks', () => ({ processInbox: mocks.process }))
 import { InboxProcessing } from '../components/InboxProcessing'
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })

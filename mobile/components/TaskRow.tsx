@@ -2,6 +2,7 @@ import { memo, useRef, useState } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
 import { Repeat, Sparkles } from 'lucide-react-native'
 import { sourceLabel } from '../../lib/task-source'
+import { LinkifiedText } from './LinkifiedText'
 
 interface TaskRowProps {
   title: string
@@ -44,7 +45,7 @@ export const TaskRow = memo(function TaskRow({ title, time, synced, context, isR
         <Text style={styles.time}>{time ?? '—'}</Text>
       )}
       <TouchableOpacity style={styles.content} onPress={onOpen} disabled={!onOpen} accessibilityRole={onOpen ? 'button' : undefined} accessibilityLabel={onOpen ? `Open ${title}` : undefined}>
-        <Text style={styles.title} numberOfLines={3}>{title}</Text>
+        <LinkifiedText text={title} style={styles.title} numberOfLines={3} />
         {(isRecurring || context || source) ? (
           <View style={styles.metaRow}>
             {isRecurring && <Repeat color="rgba(255,255,255,0.35)" size={13} />}

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import { LinkifiedText, splitLinks } from './LinkifiedText'
+import { LinkifiedText } from './LinkifiedText'
+import { splitLinks } from '@/lib/text/links'
 
 describe('splitLinks', () => {
   it('leaves plain text alone', () => {

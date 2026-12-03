@@ -6,6 +6,16 @@ import { verifyMagicLink } from '../lib/auth'
 import type { Session } from '@supabase/supabase-js'
 import { AppState, Alert } from 'react-native'
 import { SessionContext } from '../lib/session'
+import { ShareIntentProvider } from 'expo-share-intent'
+import { ShareCapture } from '../components/ShareCapture'
+import { refreshReminders } from '../lib/reminders'
+import * as Notifications from 'expo-notifications'
+import { onTasksChanged } from '../lib/task-events'
+
+// Show reminders even while the app is open.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+})
 
 export default function RootLayout() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
@@ -24,7 +34,7 @@ export default function RootLayout() {
     })
 
     const refresh = (state: string | null) => {
-      if (state === 'active') supabase.auth.startAutoRefresh()
+      if (state === 'active') { supabase.auth.startAutoRefresh(); void refreshReminders() }
       else supabase.auth.stopAutoRefresh()
     }
     refresh(AppState.currentState)
@@ -36,6 +46,12 @@ export default function RootLayout() {
       supabase.auth.stopAutoRefresh()
     }
   }, [])
+
+  // Local reminders follow the lists: rebuild after changes made in the app and after sign-in or sign-out.
+  // (Changes made on the web are picked up the next time the app comes to the front.)
+  useEffect(() => onTasksChanged(() => { void refreshReminders() }), [])
+  const signedInAs = session === undefined ? undefined : session?.user.id ?? ''
+  useEffect(() => { if (signedInAs !== undefined) void refreshReminders() }, [signedInAs])
 
   // 2. Handle deep links (magic link callback)
   useEffect(() => {
@@ -74,5 +90,5 @@ export default function RootLayout() {
     }
   }, [session, segments, router])
 
-  return <SessionContext.Provider value={session}><Slot /></SessionContext.Provider>
+  return <ShareIntentProvider><SessionContext.Provider value={session}><Slot /><ShareCapture /></SessionContext.Provider></ShareIntentProvider>
 }

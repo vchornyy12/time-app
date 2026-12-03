@@ -45,7 +45,23 @@
         }
       ],
       "./plugins/with-release-signing.cjs",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-share-intent",
+        {
+          "androidIntentFilters": [
+            "text/*"
+          ],
+          "disableIOS": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#3ECF8E"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
