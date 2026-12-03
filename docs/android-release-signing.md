@@ -43,3 +43,7 @@ Expo plugin прибирає debug signing із release build type після к
 ## Публікація 1.0.7
 
 2026-12-02 зібрано production APK 1.0.7, versionCode 8, тим самим release-ключем (оновлюється поверх 1.0.6). Нове: дії із задачею після обробки (делегування, перенесення в Calendar, дати Waiting For і Someday, переміщення між списками, Trash), вибір наступного кроку проєкту і його завершення, екран Account з видаленням акаунта. Файл `releases/time24-1.0.7-release.apk` завантажено в Supabase (SHA-256 перевірено після завантаження), production `NEXT_PUBLIC_APK_URL` оновлено. Файл 1.0.6 залишено в Supabase для відкату.
+
+## Публікація 1.0.8
+
+2026-12-03 зібрано production APK 1.0.8, versionCode 9, тим самим release-ключем. Нове: Weekly Review, вкладення, «Поділитися → time24», локальні нагадування, Settings з Google Calendar і контекстами. Нові дозволи: `POST_NOTIFICATIONS` і `RECEIVE_BOOT_COMPLETED`. `expo-notifications` тягне Firebase Messaging і ShortcutBadger з їхніми дозволами (`WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `c2dm.RECEIVE`, дозволи значків лаунчерів); вони заблоковані в `app.json` `android.blockedPermissions`, бо нагадування локальні й push не використовується. Перевірка APK їх відсікає, якщо блокування зникне. Файл `releases/time24-1.0.8-release.apk` завантажено в Supabase (SHA-256 перевірено після завантаження), APK також прикріплено до GitHub-релізу `android-v1.0.8`. На пристрої чи емуляторі перед публікацією не перевірявся.
