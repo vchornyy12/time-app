@@ -4,6 +4,7 @@
 import { readFile, writeFile, mkdir, chmod } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { cardText, cleanText, mentionedUsers } from './text.mjs'
 
 export const CONFIG_DIR = process.env.TIME24_CHAT_DIR || join(homedir(), '.config', 'time24-chat')
 export const CLIENT_FILE = join(CONFIG_DIR, 'client.json')
@@ -201,18 +202,40 @@ export async function spaceTitle(space) {
 }
 
 export async function formatMessage(space, message, maxChars = 2000) {
-  const sender = message.sender?.type === 'BOT'
+  const bot = message.sender?.type === 'BOT'
+  const sender = bot
     ? { name: message.sender.displayName || 'bot' }
     : await resolveUser(message.sender?.name)
-  const text = (message.formattedText || message.text || message.argumentText || '').trim()
+  const myself = await getMe()
+  const raw = (message.formattedText || message.text || message.argumentText || '').trim()
+  // Mentions come as tags in formattedText and as annotations; either is enough.
+  const mentioned = new Set(mentionedUsers(raw))
+  for (const a of message.annotations || []) {
+    if (a.type === 'USER_MENTION' && a.userMention?.user?.name) mentioned.add(a.userMention.user.name)
+  }
+  const names = new Map()
+  await Promise.all([...mentioned].filter((id) => id !== 'users/all').map(async (id) => {
+    names.set(id, id === myself.id ? myself.name : (await resolveUser(id)).name)
+  }))
+  // Bots often post cards with no text: read the card instead.
+  const text = cleanText(raw, names) || cardText(message)
   return {
     message_name: message.name,
     created_at: message.createTime,
     sender: sender.name,
     sender_email: sender.email,
+    ...(bot ? { bot: true } : {}),
+    from_me: !bot && message.sender?.name === myself.id,
+    mentions_me: mentioned.has(myself.id),
+    ...(mentioned.has('users/all') ? { mentions_all: true } : {}),
     thread: message.thread?.name,
     text: text.length > maxChars ? `${text.slice(0, maxChars)}…` : text,
     has_attachment: Boolean(message.attachment?.length),
     url: messageUrl(space, message),
   }
+}
+
+/** A message with nothing to read: no text, no card, no attachment (e.g. a bot ping). */
+export function isEmpty(formatted) {
+  return !formatted.text && !formatted.has_attachment
 }

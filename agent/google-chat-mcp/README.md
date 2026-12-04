@@ -14,6 +14,16 @@ Runs locally over stdio (Claude Code / Claude Desktop). No dependencies, Node 22
 | `chat_list_messages(space, since, until, limit)` | One conversation, oldest first (default: last 2 days) |
 | `chat_messages_since(since, …)` | Every conversation active after a cursor; returns `newest_message_at` for `set_source_cursor` |
 
+`chat_recent_conversations` and `chat_messages_since` take `exclude_spaces`: space IDs or parts of
+titles to leave out (the muted list from the time24 agent profile). Excluded conversations still
+move `newest_message_at`.
+
+Each message reads as plain text: mentions become `@Name`, custom emoji `:name:`, Markdown escapes
+are dropped, and bot cards are read when a bot sends no text. Flags: `from_me`, `mentions_me`,
+`mentions_all`, `bot`. Messages with nothing to read (empty bot pings) are left out.
+
+Tests: `node --test agent/google-chat-mcp/text.test.mjs`
+
 ## Setup
 
 1. Google Cloud project: enable **Google Chat API** and **People API** (names of DM partners).
