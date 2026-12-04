@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { View, SectionList, TouchableOpacity, Text, RefreshControl, StyleSheet, ActivityIndicator } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { TaskRow } from '../../components/TaskRow'
@@ -10,11 +10,15 @@ import { completeTask } from '../../lib/tasks'
 import { askForNextProjectStep } from '../../lib/project-step-prompt'
 import { useDeferredDone } from '../../lib/use-deferred-done'
 import { UndoBar } from '../../components/UndoBar'
+import { AddedBar } from '../../components/AddedBar'
 
 export default function TodayScreen() {
   const calendar = useTaskList('calendar')
   const nextActions = useTaskList('next_actions')
   const [captureOpen, setCaptureOpen] = useState(false)
+  // Captures land in the Inbox, which is not on this screen: confirm where they went.
+  const [justAdded, setJustAdded] = useState(false)
+  const hideAdded = useCallback(() => setJustAdded(false), [])
   const [selected, setSelected] = useState<string | null>(null)
   const [completionError, setCompletionError] = useState<string | null>(null)
   const done = useDeferredDone(async id => {
@@ -65,12 +69,13 @@ export default function TodayScreen() {
         stickySectionHeadersEnabled={false}
       />
       {done.toast && <UndoBar title={done.toast.title} onUndo={done.undo} bottom={88} />}
+      {justAdded && !done.toast && <AddedBar onHide={hideAdded} bottom={88} />}
       <TouchableOpacity style={styles.fab} accessibilityRole="button" accessibilityLabel="Capture a task" disabled={!calendar.userId} onPress={() => setCaptureOpen(true)}>
         <Text style={styles.fabText}>+</Text>
       </TouchableOpacity>
       <CaptureModal visible={captureOpen} userId={calendar.userId}
         onClose={() => setCaptureOpen(false)}
-        onCreated={() => { setCaptureOpen(false); void refresh() }} />
+        onCreated={() => { setCaptureOpen(false); setJustAdded(true); void refresh() }} />
       <TaskEditor taskId={selected} userId={calendar.userId} onClose={() => setSelected(null)} onSaved={() => { setSelected(null); void refresh() }} />
     </SafeAreaView>
   )

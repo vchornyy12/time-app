@@ -7,6 +7,9 @@ import { updateTaskAttachments } from '@/lib/actions/attachments'
 const { upload } = vi.hoisted(() => ({ upload: vi.fn() }))
 vi.mock('@/lib/actions/tasks', () => ({ captureTask: vi.fn() }))
 vi.mock('@/lib/actions/attachments', () => ({ updateTaskAttachments: vi.fn() }))
+vi.mock('next/link', () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
+}))
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
     auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) },
@@ -81,5 +84,40 @@ describe('QuickCaptureBar recovery', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument())
     expect(screen.getByText('Keep attachment')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Task saved.')
+  })
+})
+
+describe('QuickCaptureBar reads as a task list, not an AI chat', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(captureTask).mockImplementation(async (_title, id) => ({ id: id! }))
+  })
+
+  it('names the Inbox and shows a task example as placeholder', () => {
+    render(<QuickCaptureBar />)
+    expect(screen.getByText('Inbox')).toBeInTheDocument()
+    expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', expect.stringMatching(/^Add a task, e\.g\. "/))
+  })
+
+  it('confirms the capture landed in the Inbox', async () => {
+    render(<QuickCaptureBar />)
+    capture('Call Anna about the invoice')
+    expect(await screen.findByText('Added to Inbox')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open Inbox' })).toHaveAttribute('href', '/inbox')
+  })
+
+  it('explains that a prompt-like text is saved as a task and still saves it', async () => {
+    render(<QuickCaptureBar />)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Can you plan my week for me?' } })
+    expect(screen.getByText(/No AI reads or answers it/)).toBeInTheDocument()
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' })
+    await waitFor(() => expect(captureTask).toHaveBeenCalledWith('Can you plan my week for me?', expect.any(String)))
+    expect(screen.queryByText(/No AI reads or answers it/)).not.toBeInTheDocument()
+  })
+
+  it('shows no hint for an ordinary task', () => {
+    render(<QuickCaptureBar />)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Book a dentist appointment' } })
+    expect(screen.queryByText(/No AI reads or answers it/)).not.toBeInTheDocument()
   })
 })

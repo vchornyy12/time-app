@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { Plus, SpinnerGap } from '@phosphor-icons/react'
+import Link from 'next/link'
+import { Check, SpinnerGap, Tray } from '@phosphor-icons/react'
 import { Paperclip, X } from 'lucide-react'
 import { cn } from '@/lib/utils/cn'
 import { captureTask } from '@/lib/actions/tasks'
@@ -10,6 +11,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Toast } from '@/components/ui'
 import { getFileIcon, formatFileSize } from '@/lib/utils/attachment-utils'
 import type { Attachment } from '@/lib/types'
+import { CAPTURE_EXAMPLES, looksLikePrompt } from '@/lib/utils/capture-hint'
 
 interface PendingCapture {
   id: string
@@ -38,6 +40,11 @@ export function QuickCaptureBar({ onFocusChange }: QuickCaptureBarProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
+  // A concrete example in the placeholder shows that this box takes tasks, not prompts.
+  const [exampleIndex, setExampleIndex] = useState(0)
+  const [addedCount, setAddedCount] = useState(0)
+  const addedTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const showPromptHint = looksLikePrompt(value)
 
   const charsLeft = MAX_CHARS - value.length
   const nearLimit = charsLeft <= 50
@@ -47,6 +54,14 @@ export function QuickCaptureBar({ onFocusChange }: QuickCaptureBarProps) {
     el.style.height = 'auto'
     el.style.height = `${el.scrollHeight}px`
   }
+
+  useEffect(() => {
+    if (value || isFocused) return
+    const timer = setInterval(() => setExampleIndex((i) => (i + 1) % CAPTURE_EXAMPLES.length), 6000)
+    return () => clearInterval(timer)
+  }, [value, isFocused])
+
+  useEffect(() => () => clearTimeout(addedTimer.current), [])
 
   // Reset height when value is cleared
   useEffect(() => {
@@ -150,6 +165,10 @@ export function QuickCaptureBar({ onFocusChange }: QuickCaptureBarProps) {
         await updateTaskAttachments(taskId, attachments)
       }
       setCaptures((prev) => prev.filter((item) => item.id !== capture.id))
+      // Confirm where the text went, so it reads as a saved item and not a pending reply.
+      setAddedCount((n) => n + 1)
+      clearTimeout(addedTimer.current)
+      addedTimer.current = setTimeout(() => setAddedCount(0), 4000)
     } catch {
       setCaptures((prev) => prev.map((item) => item.id === capture.id ? {
         ...item,
@@ -213,7 +232,7 @@ export function QuickCaptureBar({ onFocusChange }: QuickCaptureBarProps) {
                   <div className="flex-1 min-w-0">
                     <p className="truncate" style={{ color: 'var(--text-secondary)' }}>{capture.title}</p>
                     <p style={{ color: 'var(--text-muted)' }}>
-                      {capture.error ?? 'Saving…'}
+                      {capture.error ?? 'Adding to Inbox…'}
                       {capture.files.length > 0 && ` (${capture.files.length} attachments)`}
                     </p>
                   </div>
@@ -227,18 +246,32 @@ export function QuickCaptureBar({ onFocusChange }: QuickCaptureBarProps) {
             </div>
           )}
 
+          {addedCount > 0 && captures.length === 0 && (
+            <div className="px-5 pt-3 flex items-center gap-2 text-xs" role="status" aria-live="polite">
+              <Check size={14} weight="bold" className="text-[#3ECF8E] flex-shrink-0" />
+              <span style={{ color: 'var(--text-secondary)' }}>
+                {addedCount === 1 ? 'Added to Inbox' : `${addedCount} items added to Inbox`}
+              </span>
+              <Link href="/inbox" className="text-[#3ECF8E] hover:underline">Open Inbox</Link>
+            </div>
+          )}
+
           {/* Main input row */}
           <div className="flex items-start gap-3 px-5 py-3">
-            {isPending ? (
-              <SpinnerGap size={18} weight="bold" className="text-[#3ECF8E] animate-spin flex-shrink-0 mt-0.5" />
-            ) : (
-              <Plus
-                size={18}
-                weight="light"
-                className="flex-shrink-0 transition-colors duration-150 mt-0.5"
-                style={{ color: active ? 'var(--text-secondary)' : 'var(--text-muted)' }}
-              />
-            )}
+            {/* Names the destination, so the box reads as "add to a list", not "ask an AI". */}
+            <span
+              className="flex items-center gap-1.5 flex-shrink-0 px-2 py-0.5 rounded-md text-xs font-medium transition-colors duration-150"
+              style={{
+                background: 'var(--chip-bg)',
+                border: '1px solid var(--chip-border)',
+                color: active ? 'var(--text-secondary)' : 'var(--text-muted)',
+              }}
+            >
+              {isPending
+                ? <SpinnerGap size={14} weight="bold" className="text-[#3ECF8E] animate-spin" />
+                : <Tray size={14} weight="regular" />}
+              Inbox
+            </span>
 
             <textarea
               ref={inputRef}
@@ -251,10 +284,11 @@ export function QuickCaptureBar({ onFocusChange }: QuickCaptureBarProps) {
               onKeyDown={handleKeyDown}
               onFocus={() => { setIsFocused(true); onFocusChange?.(true) }}
               onBlur={() => { setIsFocused(false); onFocusChange?.(false) }}
-              placeholder="Capture anything…"
+              placeholder={`Add a task, e.g. "${CAPTURE_EXAMPLES[exampleIndex]}"`}
               className="flex-1 bg-transparent outline-none text-sm min-w-0 resize-none overflow-hidden leading-snug placeholder:text-zinc-500"
               style={{ color: 'var(--text-primary)', '--tw-placeholder-opacity': '1' } as React.CSSProperties}
-              aria-label="Quick capture — press Enter to add, Shift+Enter for new line"
+              aria-label="Quick capture — press Enter to add to your Inbox, Shift+Enter for new line"
+              aria-describedby={showPromptHint ? 'capture-prompt-hint' : undefined}
             />
 
             {/* Attach button */}
@@ -293,6 +327,12 @@ export function QuickCaptureBar({ onFocusChange }: QuickCaptureBarProps) {
               </span>
             )}
           </div>
+
+          {showPromptHint && (
+            <p id="capture-prompt-hint" className="px-5 pb-3 text-xs" style={{ color: 'var(--text-muted)' }}>
+              This saves as a task in your Inbox. No AI reads or answers it. Tip: start with a verb, e.g. &ldquo;Call Anna about the invoice&rdquo;.
+            </p>
+          )}
 
           {/* Staged files preview */}
           {hasFiles && (

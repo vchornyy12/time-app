@@ -12,6 +12,7 @@ import {
   StyleSheet,
 } from 'react-native'
 import { saveCapture } from '../lib/tasks'
+import { CAPTURE_EXAMPLES, looksLikePrompt } from '../lib/capture-hint'
 
 interface CaptureModalProps {
   visible: boolean
@@ -28,6 +29,9 @@ export function CaptureModal({ visible, onClose, onCreated, userId, initialTitle
   const pending = useRef(false)
   const attempt = useRef<{ title: string; userId: string; id: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // A concrete task example shows this box takes tasks, not prompts to an AI.
+  const [example] = useState(() => CAPTURE_EXAMPLES[Math.floor(Math.random() * CAPTURE_EXAMPLES.length)])
+  const showPromptHint = looksLikePrompt(title)
 
   async function handleCapture() {
     const value = title.trim()
@@ -81,9 +85,11 @@ export function CaptureModal({ visible, onClose, onCreated, userId, initialTitle
         </View>
 
         <View style={styles.body}>
+          <Text style={styles.subtitle}>Goes to your Inbox. You decide what to do with it later.</Text>
           <TextInput
             style={styles.input}
-            placeholder="What's on your mind?"
+            placeholder={`Add a task, e.g. "${example}"`}
+            accessibilityLabel="New task for your Inbox"
             placeholderTextColor="rgba(255,255,255,0.40)"
             value={title}
             onChangeText={setTitle}
@@ -93,6 +99,11 @@ export function CaptureModal({ visible, onClose, onCreated, userId, initialTitle
             onSubmitEditing={handleCapture}
             editable={!loading}
           />
+          {showPromptHint && (
+            <Text style={styles.hint} accessibilityLiveRegion="polite">
+              This saves as a task in your Inbox. No AI reads or answers it. Tip: start with a verb, e.g. “Call Anna about the invoice”.
+            </Text>
+          )}
           {error && <Text style={styles.error}>{error}</Text>}
           <TouchableOpacity
             style={[styles.button, (!title.trim() || loading) && styles.buttonDisabled]}
@@ -137,6 +148,8 @@ const styles = StyleSheet.create({
     minHeight: 80,
     textAlignVertical: 'top',
   },
+  subtitle: { color: 'rgba(255,255,255,0.55)', fontSize: 14 },
+  hint: { color: 'rgba(255,255,255,0.55)', fontSize: 13 },
   error: { color: '#f87171', fontSize: 14 },
   button: {
     backgroundColor: '#3ECF8E',
