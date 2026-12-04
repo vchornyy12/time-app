@@ -2,6 +2,16 @@
 
 Android app releases. The web app at [time24.pro](https://time24.pro) deploys continuously from `main`.
 
+## [1.0.10] - 2026-12-04
+
+### Changed
+- **New task reads as a task, not an AI chat.** The field says it is a new task for your Inbox and shows an example ("Call Anna about the invoice"). A line under the title says: "Goes to your Inbox. You decide what to do with it later."
+- **"Added to Inbox" after saving.** A short bar confirms where the task went.
+- **A hint when the text reads like a request to an assistant** ("Can you plan my week?"): the task is a note in your Inbox and no AI answers it. The task still saves.
+
+### Permissions
+- No changes.
+
 ## [1.0.9] - 2026-12-03
 
 ### Changed
@@ -51,6 +61,7 @@ Android app releases. The web app at [time24.pro](https://time24.pro) deploys co
 ### Changed
 - Release builds are signed with a dedicated release key, and the APK check verifies that key. Later versions install over this one.
 
+[1.0.10]: https://github.com/vchornyy12/time-app/compare/android-v1.0.9...android-v1.0.10
 [1.0.9]: https://github.com/vchornyy12/time-app/compare/android-v1.0.8...android-v1.0.9
 [1.0.8]: https://github.com/vchornyy12/time-app/compare/android-v1.0.7...android-v1.0.8
 [1.0.7]: https://github.com/vchornyy12/time-app/compare/android-v1.0.6...android-v1.0.7

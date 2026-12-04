@@ -1,0 +1,27 @@
+{
+  "apk": "mobile/dist/time24-1.0.10-release.apk",
+  "bytes": 36362708,
+  "sha256": "6002d40c9a8cff3aa0aade4d77a0070033eb0f06a5a1e7de20005dd55e815b0d",
+  "version": "1.0.10",
+  "versionCode": 11,
+  "certificateSha256": "19bd3f1b9266a685530471b4be3cf28a022f64ac65e80b81b17757da288556f6",
+  "debugSigning": false,
+  "permissions": [
+    "android.permission.INTERNET",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+    "android.permission.POST_NOTIFICATIONS",
+    "com.gtdcompanion.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+  ],
+  "checks": {
+    "expectedPackage": true,
+    "notDebuggable": true,
+    "backupDisabled": true,
+    "cleartextDisabled": true,
+    "minimalPermissions": true,
+    "encryptedSessionAdapter": true,
+    "noRecognizedPrivateCredentials": true,
+    "releaseCertificate": true,
+    "expectedReleaseIdentity": true
+  },
+  "passed": true
+}
