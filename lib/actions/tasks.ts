@@ -75,6 +75,9 @@ export async function deleteTask(taskId: string) {
     .update({ status: 'trash' })
     .eq('id', id)
     .eq('user_id', user.id)
+    // Fails when no row matched, so the caller can put the task back on screen
+    .select('id')
+    .single()
 
   if (error) throw error
   revalidateAll()

@@ -1,7 +1,6 @@
 'use client'
 
-import { useState, useTransition, useRef, useEffect, useId } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useRef, useEffect, useId } from 'react'
 import { X, Loader2, ChevronLeft } from 'lucide-react'
 import { Trash, Notepad, Calendar, Lightning, BookmarkSimple } from '@phosphor-icons/react'
 import { useFocusTrap } from '@/lib/hooks/useFocusTrap'
@@ -53,13 +52,13 @@ interface ProcessingOverlayProps {
   task: Task
   userContexts?: string[]
   onClose: () => void
+  /** Runs the chosen terminal action. The caller closes the overlay at once and saves in the background. */
+  onSubmit: (action: () => Promise<unknown>) => void
 }
 
 // ── Main component ────────────────────────────────────────────
 
-export function ProcessingOverlay({ task, userContexts = [], onClose }: ProcessingOverlayProps) {
-  const router = useRouter()
-  const [isPending, startTransition] = useTransition()
+export function ProcessingOverlay({ task, userContexts = [], onClose, onSubmit }: ProcessingOverlayProps) {
   const [step, setStep] = useState<Step>('step1')
   const [stepHistory, setStepHistory] = useState<Step[]>([])
   const [delegatedTo, setDelegatedTo] = useState('')
@@ -71,7 +70,6 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
   const [nextActionTitle, setNextActionTitle] = useState(task.title)
   const [calendarRecurrence, setCalendarRecurrence] = useState<RecurrenceRule | null>(null)
   const [nextActionRecurrence, setNextActionRecurrence] = useState<RecurrenceRule | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const fieldId = useId()
 
@@ -114,22 +112,9 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
 
   const stepNumber = STEP_NUMBER[step]
 
-  /** Run a terminal processing action then close */
+  /** Hand a terminal processing action to the caller, which closes the overlay */
   function finish(action: () => Promise<unknown>) {
-    setError(null)
-    startTransition(async () => {
-      try {
-        await action()
-      } catch {
-        // Typically the item was already processed elsewhere (another tab or
-        // the mobile app). Show it instead of crashing into the error page.
-        setError('Could not save this item. It may have been processed already. Refresh and try again.')
-        router.refresh()
-        return
-      }
-      router.refresh()
-      onClose()
-    })
+    onSubmit(action)
   }
 
   /** Advance to the next step, pushing current step onto the history stack */
@@ -158,7 +143,6 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
             <YesNo
               onYes={() => advance('step2')}
               onNo={() => advance('step1b')}
-              disabled={isPending}
             />
           </StepCard>
         )
@@ -172,14 +156,12 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
             <div className="flex gap-3">
               <ChoiceButton
                 onClick={() => finish(() => processToTrash(task.id))}
-                disabled={isPending}
                 variant="danger"
                 icon={<Trash size={18} weight="regular" aria-hidden="true" />}
                 label="Trash"
               />
               <ChoiceButton
                 onClick={() => finish(() => processToNotes(task.id))}
-                disabled={isPending}
                 icon={<Notepad size={18} weight="regular" aria-hidden="true" />}
                 label="Notes"
               />
@@ -198,7 +180,6 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
               onNo={() => advance('step3')}
               yesLabel="Yes — do it now"
               noLabel="No — keep processing"
-              disabled={isPending}
             />
           </StepCard>
         )
@@ -213,7 +194,6 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
               onYes={() => advance('step4')}
               onNo={() => advance('step3b')}
               noLabel="No — I'm waiting on someone"
-              disabled={isPending}
             />
           </StepCard>
         )
@@ -240,18 +220,16 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
                 }}
                 className="glass-input"
                 autoFocus
-                disabled={isPending}
               />
               </div>
               <div className="flex flex-col gap-1" role="group" aria-labelledby={`${fieldId}-wf-due`}>
                 <span id={`${fieldId}-wf-due`} className="text-xs" style={{ color: 'var(--text-muted)' }}>Expected by (optional)</span>
-                <DateTimePicker mode="date" clearable value={wfDueDate} onChange={setWfDueDate} disabled={isPending} />
+                <DateTimePicker mode="date" clearable value={wfDueDate} onChange={setWfDueDate} />
               </div>
               <ContextPicker value={selectedWFContexts} onChange={setSelectedWFContexts} userContexts={userContexts} />
               <ActionButton
                 onClick={() => finish(() => processToWaitingFor(task.id, delegatedTo, wfDueDate || undefined, selectedWFContexts))}
-                disabled={!delegatedTo.trim() || isPending}
-                loading={isPending}
+                disabled={!delegatedTo.trim()}
               >
                 Move to Waiting For →
               </ActionButton>
@@ -268,20 +246,17 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
             <div className="flex flex-col gap-2">
               <ChoiceButton
                 onClick={() => advance('step4b')}
-                disabled={isPending}
                 icon={<Calendar size={18} weight="regular" aria-hidden="true" />}
                 label="Yes — pick a date or time"
               />
               <ChoiceButton
                 onClick={() => advance('step5')}
-                disabled={isPending}
                 icon={<Lightning size={18} weight="regular" aria-hidden="true" />}
                 label="No — do it as soon as possible"
                 variant="accent"
               />
               <ChoiceButton
                 onClick={() => advance('step4c')}
-                disabled={isPending}
                 icon={<BookmarkSimple size={18} weight="regular" aria-hidden="true" />}
                 label="No — defer to Someday/Maybe"
               />
@@ -296,14 +271,13 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
             hint="Pick a date and time — it will appear in your Calendar view"
           >
             <div className="flex flex-col gap-3">
-              <DateTimePicker value={scheduledAt} onChange={setScheduledAt} disabled={isPending} />
-              <RepeatPicker value={calendarRecurrence} onChange={setCalendarRecurrence} disabled={isPending} />
+              <DateTimePicker value={scheduledAt} onChange={setScheduledAt} />
+              <RepeatPicker value={calendarRecurrence} onChange={setCalendarRecurrence} />
               {/* The picker is tall: keep the confirm button pinned to the bottom of the scrolling dialog */}
               <div className="sticky bottom-0 -mx-6 px-6 pt-2 pb-3" style={{ background: 'var(--bg-surface)' }}>
                 <ActionButton
                   onClick={() => finish(() => processToCalendar(task.id, new Date(scheduledAt).toISOString(), calendarRecurrence))}
-                  disabled={!scheduledAt || isPending}
-                  loading={isPending}
+                  disabled={!scheduledAt}
                 >
                   Add to Calendar →
                 </ActionButton>
@@ -321,12 +295,10 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1" role="group" aria-labelledby={`${fieldId}-review`}>
                 <span id={`${fieldId}-review`} className="text-xs" style={{ color: 'var(--text-muted)' }}>Review on (optional)</span>
-                <DateTimePicker mode="date" clearable value={somedayReviewDate} onChange={setSomedayReviewDate} disabled={isPending} />
+                <DateTimePicker mode="date" clearable value={somedayReviewDate} onChange={setSomedayReviewDate} />
               </div>
               <ActionButton
                 onClick={() => finish(() => processToSomedayMaybe(task.id, somedayReviewDate || undefined))}
-                loading={isPending}
-                disabled={isPending}
               >
                 Save to Someday/Maybe →
               </ActionButton>
@@ -344,7 +316,6 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
               onYes={() => advance('step6b')}
               onNo={() => advance('step5b')}
               noLabel="No — it's a Project"
-              disabled={isPending}
             />
           </StepCard>
         )
@@ -360,8 +331,6 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
             </div>
             <ProjectCreationForm
               defaultTitle={task.title}
-              isPending={isPending}
-              disabled={isPending}
               onSubmit={({ title, completionCriteria, roughPlanLines, firstStepTitle }) => {
                 finish(() =>
                   createProject({
@@ -394,15 +363,13 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
                   onChange={(e) => setNextActionTitle(e.target.value)}
                   className="glass-input"
                   autoFocus
-                  disabled={isPending}
                 />
               </div>
               <ContextPicker value={selectedContexts} onChange={setSelectedContexts} userContexts={userContexts} />
-              <RepeatPicker value={nextActionRecurrence} onChange={setNextActionRecurrence} disabled={isPending} />
+              <RepeatPicker value={nextActionRecurrence} onChange={setNextActionRecurrence} />
               <ActionButton
                 onClick={() => finish(() => processToNextActions(task.id, selectedContexts, nextActionTitle.trim() || undefined, nextActionRecurrence))}
-                loading={isPending}
-                disabled={isPending || !nextActionTitle.trim()}
+                disabled={!nextActionTitle.trim()}
               >
                 Add to Next Actions →
               </ActionButton>
@@ -474,31 +441,18 @@ export function ProcessingOverlay({ task, userContexts = [], onClose }: Processi
 
         {/* Step content — keyed so each step animates in */}
         <div key={step} className="p-6 animate-step-in" data-step-content>
-          {isPending ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="w-6 h-6 text-indigo-400 animate-spin" />
-            </div>
-          ) : (
-            <>
-              {error && (
-                <p role="alert" className="mb-4 text-sm text-red-400">
-                  {error}
-                </p>
-              )}
-              {renderContent()}
-              {/* Back button — shown at any step that has history */}
-              {stepHistory.length > 0 && (
-                <button
-                  onClick={handleBack}
-                  className="mt-5 flex items-center gap-1 text-sm transition-colors"
-                  style={{ color: 'var(--text-muted)' }}
-                  aria-label="Go back to previous step"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                  Back
-                </button>
-              )}
-            </>
+          {renderContent()}
+          {/* Back button — shown at any step that has history */}
+          {stepHistory.length > 0 && (
+            <button
+              onClick={handleBack}
+              className="mt-5 flex items-center gap-1 text-sm transition-colors"
+              style={{ color: 'var(--text-muted)' }}
+              aria-label="Go back to previous step"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              Back
+            </button>
           )}
         </div>
       </div>
