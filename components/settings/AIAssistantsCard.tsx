@@ -17,10 +17,10 @@ const STEPS = {
     'On Team or Enterprise plans, an owner may need to add the connector first.',
   ],
   chatgpt: [
-    'Open ChatGPT → Settings → Apps & Connectors → Advanced, and turn on Developer mode.',
-    'Create a connector: name it "Time24", paste the URL above, choose OAuth.',
-    'Sign in to Time24 and allow access.',
-    'On Business or Enterprise plans, an admin may need to allow custom connectors.',
+    'In the Codex desktop app (OpenAI, sign in with your ChatGPT account), click your account in the bottom-left corner → Settings.',
+    'Under Integrations, open Plugins → MCPs tab → Add → Add MCP server.',
+    'Name it "Time24", choose Streamable HTTP and paste the URL above. Leave the token and headers empty. Click Save.',
+    'Restart Codex. If it asks you to sign in to Time24, sign in and allow access.',
   ],
 } as const
 
@@ -79,13 +79,24 @@ export function AIAssistantsCard({ connectorUrl, lastActivityAt, capturedLast7Da
                 ? { background: 'var(--border-subtle)', color: 'var(--text-primary)' }
                 : { color: 'var(--text-tertiary)' }}
             >
-              {key === 'claude' ? 'Claude' : 'ChatGPT'}
+              {key === 'claude' ? 'Claude' : 'ChatGPT (Codex)'}
             </button>
           ))}
         </div>
         <ol role="tabpanel" className="list-decimal pl-5 flex flex-col gap-1 text-xs leading-relaxed" style={{ color: 'var(--text-tertiary)' }}>
           {STEPS[tab].map((step) => <li key={step}>{step}</li>)}
         </ol>
+        {tab === 'chatgpt' && (
+          <a
+            href="/integrations/claude-chatgpt#chatgpt-setup"
+            target="_blank"
+            rel="noopener"
+            className="inline-block mt-2 text-xs underline underline-offset-2"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            Steps with screenshots
+          </a>
+        )}
       </div>
 
       <p className="text-xs" style={{ color: 'var(--text-muted)' }}>

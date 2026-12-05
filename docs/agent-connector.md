@@ -68,9 +68,11 @@ The connector URL is shown in **Settings → Integrations → AI assistants**:
   Callback used by Claude: `https://claude.ai/api/mcp/auth_callback`.
   On Team/Enterprise an owner may need to add the connector for the organisation.
   Add the `gtd-triage` skill (upload `agent/skills/gtd-triage`) for the full rules.
-- **ChatGPT**: Settings → Apps & Connectors → Advanced → Developer mode on →
-  Create → paste the URL, authentication OAuth → sign in → Allow.
-  On Business/Enterprise an admin may need to allow custom connectors.
+- **ChatGPT** (Codex desktop app, signed in with ChatGPT): account menu bottom-left → Settings → Integrations →
+  Plugins → MCPs → Add → Add MCP server. Name `Time24`, type Streamable HTTP,
+  the URL, token and headers empty → Save → restart Codex → sign in if asked.
+  Screenshots: `public/guides/chatgpt/`, shown on `/integrations/claude-chatgpt`.
+  On Business/Enterprise an admin may need to allow custom MCP servers.
   Paste the body of `SKILL.md` into the project or task instructions.
 
 ### Scheduled runs

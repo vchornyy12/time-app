@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import {
   A, Article, Breadcrumbs, Byline, Callout, Code, Eyebrow, FaqList, H1, H2, H3, JsonLd, Lead, OL, P,
   RelatedLinks, SignupCta, Strong, UL, articleLd, breadcrumbLd, faqLd, pageMetadata,
@@ -53,6 +54,18 @@ const examplePrompts = [
   'Which of my Waiting For items are overdue? For each one, propose a follow-up with a short, polite draft message.',
   'Look at my Waiting For list and the replies in my email. If something was answered, propose closing it.',
 ]
+
+function Shot({ src, width, height, alt }: { src: string; width: number; height: number; alt: string }) {
+  return (
+    <Image
+      src={src}
+      width={width}
+      height={height}
+      alt={alt}
+      className="mt-3 h-auto w-full max-w-xl rounded-lg border border-[var(--border-subtle)]"
+    />
+  )
+}
 
 export default function ClaudeChatGPTPage() {
   return (
@@ -153,27 +166,44 @@ export default function ClaudeChatGPTPage() {
         add one. Menu names can change as Claude is updated; the connector URL stays the same.
       </P>
 
-      <H2 id="chatgpt-setup">How do I add time24 to ChatGPT?</H2>
+      <H2 id="chatgpt-setup">How do I add time24 to ChatGPT (Codex desktop app)?</H2>
+      <P>
+        You connect time24 in <Strong>Codex</Strong>, the OpenAI desktop app, with your ChatGPT
+        account. It takes about a minute.
+      </P>
       <OL>
         <li>
-          Open ChatGPT <Strong>Settings</Strong> and find the section for apps and connectors. If you
-          do not see an option to add your own connector, look for developer mode under the advanced
-          settings and turn it on.
+          Click your account in the bottom-left corner and choose <Strong>Settings</Strong>.
+          <Shot src="/guides/chatgpt/1-settings.png" width={377} height={333} alt="Codex account menu with Settings underlined" />
         </li>
         <li>
-          Create a new connector named <Code>time24</Code> with the URL <Code>{MCP_URL}</Code>.
-          Choose OAuth as the authentication method if you are asked.
+          Under <Strong>Integrations</Strong>, open <Strong>Plugins</Strong>.
+          <Shot src="/guides/chatgpt/2-plugins.png" width={465} height={269} alt="Codex settings sidebar with Plugins selected under Integrations" />
         </li>
-        <li>Sign in to time24 in the window that opens and allow access.</li>
         <li>
-          In a chat, enable the time24 connector and ask ChatGPT to capture an item or read one of your
-          lists.
+          Open the <Strong>MCPs</Strong> tab, then choose <Strong>Add → Add MCP server</Strong>.
+          <Shot src="/guides/chatgpt/3-add-mcp.png" width={1003} height={306} alt="Plugins page with the MCPs tab and the Add MCP server menu item marked" />
         </li>
+        <li>
+          Fill in the form:
+          <UL>
+            <li>Name: <Code>Time24</Code></li>
+            <li>Type: <Strong>Streamable HTTP</Strong></li>
+            <li>URL: <Code>{MCP_URL}</Code></li>
+            <li>Leave the bearer token and header fields empty.</li>
+          </UL>
+          Then click <Strong>Save</Strong>.
+          <Shot src="/guides/chatgpt/4-form.png" width={1125} height={1026} alt="Connect to a custom MCP form filled in with the name Time24, Streamable HTTP and the time24 URL" />
+        </li>
+        <li>
+          Restart Codex. If it asks you to sign in to time24, sign in (or{' '}
+          <A href="/register">create a free account</A>) and allow access.
+        </li>
+        <li>In a chat, ask Codex to capture an item into time24 or read one of your lists.</li>
       </OL>
       <P>
-        ChatGPT changes where these settings live fairly often, and availability depends on your plan.
-        On team plans an admin may need to allow custom connectors first. The steps are also in time24
-        Settings after you sign up.
+        OpenAI moves these settings from time to time, and availability depends on your plan. On team
+        plans an admin may need to allow custom MCP servers first. The connector URL stays the same.
       </P>
 
       <H2 id="example-prompts">What can I ask the assistant?</H2>
