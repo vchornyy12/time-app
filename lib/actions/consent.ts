@@ -27,6 +27,9 @@ export async function acceptTerms(formData: FormData): Promise<void> {
   if (!user) redirect('/login')
   if (formData.get('agree') !== 'on') redirect('/consent?error=required')
   await recordTermsAcceptance(user.id)
+  // The middleware reads consent from the session token: issue a new one that
+  // carries it, or the next page would send the user back to /consent.
+  await supabase.auth.refreshSession()
   redirect(safeInternalPath(String(formData.get('next') ?? ''), '/inbox'))
 }
 

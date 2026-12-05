@@ -4,7 +4,10 @@ import {NextRequest} from 'next/server'
 const mocks=vi.hoisted(()=>({getUser:vi.fn(),getSession:vi.fn(),setSession:vi.fn(),signOut:vi.fn(),cookies:null as unknown as {setAll:(c:unknown[])=>void}}))
 vi.mock('@supabase/ssr',()=>({createServerClient:(_url:unknown,_key:unknown,options:{cookies:typeof mocks.cookies})=>{
   mocks.cookies=options.cookies
-  return {auth:{getUser:mocks.getUser,getSession:mocks.getSession,setSession:mocks.setSession,signOut:mocks.signOut}}
+  // The middleware verifies the session token locally with getClaims; mocks.getUser
+  // stands for "who the verified token belongs to" and is mapped to claims here.
+  const getClaims=async()=>{const r=await mocks.getUser();const u=r?.data?.user;return u?{data:{claims:{sub:u.id,app_metadata:u.app_metadata}},error:null}:{data:null,error:null}}
+  return {auth:{getClaims,getUser:mocks.getUser,getSession:mocks.getSession,setSession:mocks.setSession,signOut:mocks.signOut}}
 }}))
 import {updateSession} from './middleware'
 beforeEach(()=>{

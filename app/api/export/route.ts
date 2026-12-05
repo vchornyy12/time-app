@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { createClient, getUser } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 import { tasksToCsv, type ExportTask } from '@/lib/export/csv'
 
 export const runtime = 'nodejs'
@@ -59,11 +59,12 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Unknown format.' }, { status: 400, headers: { 'Cache-Control': 'no-store' } })
   }
 
-  const { data: { user } } = await getUser()
+  // The export includes the full account record (created_at), so ask the Auth server.
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
   if (!user) {
     return NextResponse.json({ error: 'Not signed in.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } })
   }
-  const supabase = await createClient()
 
   try {
     if (format === 'csv') {

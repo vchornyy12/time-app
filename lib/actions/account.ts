@@ -1,7 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { authedClient } from '@/lib/actions/authed-action'
+import { authedClient, authedClientCheckedWithAuthServer } from '@/lib/actions/authed-action'
 import { getGoogleIntegration } from '@/lib/google/integration'
 import { deleteUserAttachments } from '@/lib/storage/delete-user-files'
 import { revokeGoogleToken } from '@/lib/google/revoke'
@@ -17,7 +17,7 @@ export async function signOut(): Promise<void> {
 export async function deleteAccount(
   confirmedEmail: string
 ): Promise<{ error: string } | never> {
-  const { supabase, user } = await authedClient()
+  const { supabase, user } = await authedClientCheckedWithAuthServer()
 
   // Security: confirmed email must exactly match the account email
   if (confirmedEmail.toLowerCase().trim() !== user.email?.toLowerCase()) {

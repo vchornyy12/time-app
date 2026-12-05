@@ -38,11 +38,13 @@ export async function updateSession(request: NextRequest, requestHeaders = new H
     }
   )
 
-  const {
-    data: { user: verifiedUser },
-  } = await supabase.auth.getUser()
+  // Verifies the session token's signature locally (ES256, cached public keys)
+  // and refreshes an expired token, without asking the Auth server on every
+  // request. app_metadata comes from the token: acceptTerms refreshes the
+  // session so a new consent is in it at once.
+  const { data: claimsData } = await supabase.auth.getClaims()
 
-  let user = verifiedUser
+  let user = claimsData ? { app_metadata: claimsData.claims.app_metadata ?? {} } : null
   if (user) {
     try { await stripProviderCredentials(supabase) } catch {
       await supabase.auth.signOut({ scope: 'local' })

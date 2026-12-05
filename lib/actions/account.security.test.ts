@@ -4,7 +4,10 @@ const mocks = vi.hoisted(() => ({
   user: { id: '11111111-1111-4111-8111-111111111111', email: 'owner@example.test', last_sign_in_at: '' },
   from: vi.fn(), signOut: vi.fn(),
 }))
-vi.mock('@/lib/actions/authed-action', () => ({ authedClient: async () => ({ user: mocks.user, supabase: { from: mocks.from, auth: { signOut: mocks.signOut } } }) }))
+vi.mock('@/lib/actions/authed-action', () => {
+  const client = async () => ({ user: mocks.user, supabase: { from: mocks.from, auth: { signOut: mocks.signOut } } })
+  return { authedClient: client, authedClientCheckedWithAuthServer: client }
+})
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: mocks.admin }))
 vi.mock('@/lib/storage/delete-user-files', () => ({ deleteUserAttachments: mocks.cleanup }))
 vi.mock('@/lib/google/revoke', () => ({ revokeGoogleToken: mocks.revoke }))
