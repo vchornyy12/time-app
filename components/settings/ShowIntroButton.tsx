@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { SHOW_INTRO_EVENT } from '@/components/onboarding/WelcomeModal'
 
-/** Opens the three-step intro again, over the Inbox. */
+/** Opens the four-step intro again, over the Inbox. */
 export function ShowIntroButton() {
   const router = useRouter()
 

@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Inbox, ListChecks, Tag, ArrowRight, X } from 'lucide-react'
+import Link from 'next/link'
+import { Inbox, ListChecks, Tag, Sparkles, ArrowRight, X } from 'lucide-react'
 import { useFocusTrap } from '@/lib/hooks/useFocusTrap'
 import { cn } from '@/lib/utils/cn'
 
@@ -9,30 +10,48 @@ import { cn } from '@/lib/utils/cn'
 export const ONBOARDING_STORAGE_KEY = 'gtd_onboarding_v2'
 const STORAGE_KEY = ONBOARDING_STORAGE_KEY
 export const SHOW_INTRO_EVENT = 'time24:show-intro'
+const AI_SETUP_HREF = '/settings#ai-assistant'
 
-const SLIDES = [
+type Slide = {
+  icon: typeof Inbox
+  label: string
+  title: string
+  tagline: string
+  body: string
+  action?: { href: string; label: string }
+}
+
+const SLIDES: readonly Slide[] = [
+  {
+    icon: Sparkles,
+    label: 'Connect AI',
+    title: 'Step 1: Connect your AI assistant',
+    tagline: 'It collects. You decide.',
+    body: 'Connect Claude, Codex or another assistant in two minutes. It reads your email, chats and Jira and drops every action item into your Inbox, with a link to the source. It never completes or deletes anything.',
+    action: { href: AI_SETUP_HREF, label: 'Set it up now' },
+  },
   {
     icon: Inbox,
     label: 'Mind Sweep',
-    title: 'Step 1: The Massive Mind Sweep',
+    title: 'Step 2: The Massive Mind Sweep',
     tagline: 'Your mind is for having ideas, not holding them. (David Allen)',
-    body: 'Your first task is to empty your brain completely. Dedicate a day or two to this. Add at least 100 items to your Inbox — every worry, idea, and obligation. Do not process anything yet. Just get it all out.',
+    body: 'Now empty your brain completely. Dedicate a day or two to this. Add at least 100 items to your Inbox — every worry, idea, and obligation. Do not process anything yet. Just get it all out.',
   },
   {
     icon: ListChecks,
     label: 'Process',
-    title: 'Step 2: Process to Zero',
+    title: 'Step 3: Process to Zero',
     tagline: "Don't let your Inbox become a graveyard.",
     body: 'Once your head is empty, use the 5-step Processing Wizard to force a decision on every item. Is it actionable? Does it belong to a project?',
   },
   {
     icon: Tag,
     label: 'Contexts',
-    title: 'Step 3: Context-Based Execution',
+    title: 'Step 4: Context-Based Execution',
     tagline: 'Only look at what you can do right now.',
     body: 'Filter your Next Actions by @home, @office, or @computer. Clear your head. Start executing.',
   },
-] as const
+]
 
 export function WelcomeModal() {
   const [open, setOpen] = useState(false)
@@ -201,8 +220,18 @@ export function WelcomeModal() {
 
         {/* Footer actions */}
         <div
-          className="flex items-center justify-end px-8 pb-7 pt-0"
+          className={cn('flex items-center gap-3 px-8 pb-7 pt-0', slide.action ? 'justify-between' : 'justify-end')}
         >
+          {slide.action && (
+            <Link
+              href={slide.action.href}
+              onClick={dismiss}
+              className="text-sm font-medium underline underline-offset-4 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3ECF8E]"
+              style={{ color: '#3ECF8E' }}
+            >
+              {slide.action.label}
+            </Link>
+          )}
           <button
             onClick={handleNext}
             className={cn(

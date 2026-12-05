@@ -34,21 +34,26 @@ function SectionHeading({ id, title, lead }: { id?: string; title: ReactNode; le
 
 // ─── Header ────────────────────────────────────────────────────────────────
 
+const HEADER_LINK = 'min-h-11 items-center whitespace-nowrap px-1.5 sm:px-2 text-sm sm:text-base text-stone-300 hover:text-stone-100 transition-colors'
+
 function LandingHeader() {
   return (
     <header className="sticky top-0 z-50 bg-[#181715]/90 backdrop-blur-md border-b border-white/10">
-      <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
         <Logo size="md" />
-        <nav className="flex items-center gap-2 sm:gap-4">
+        <nav aria-label="Main" className="flex items-center gap-1 sm:gap-4">
+          <Link href="/guides/gtd" className={`hidden md:inline-flex ${HEADER_LINK}`}>Guides</Link>
+          <Link href="/compare/todoist" className={`hidden md:inline-flex ${HEADER_LINK}`}>Compare</Link>
+          <Link href="/integrations/claude-chatgpt" className={`inline-flex ${HEADER_LINK}`}>Connect AI</Link>
           <Link
             href="/login"
-            className="inline-flex min-h-11 items-center px-2 text-base text-stone-300 hover:text-stone-100 transition-colors"
+            className={`hidden min-[360px]:inline-flex ${HEADER_LINK}`}
           >
             Sign in
           </Link>
           <Link
             href="/register"
-            className="inline-flex min-h-10 items-center px-4 rounded-lg bg-[#3ECF8E] text-black font-semibold text-sm hover:bg-[#34B27B] transition-colors"
+            className="inline-flex min-h-10 items-center whitespace-nowrap px-3 sm:px-4 rounded-lg bg-[#3ECF8E] text-black font-semibold text-sm hover:bg-[#34B27B] transition-colors"
           >
             Get started
           </Link>

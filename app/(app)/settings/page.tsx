@@ -82,7 +82,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
           errorMessage={error ? (ERROR_MESSAGES[error] ?? 'Something went wrong.') : undefined}
           justConnected={connected === '1'}
         />
-        {agent && <div className="mt-4"><AIAssistantsCard {...agent} /></div>}
+        {agent && <div id="ai-assistant" className="mt-4 scroll-mt-6"><AIAssistantsCard {...agent} /></div>}
         {agent && (
           <div className="mt-4">
             <AssistantCard
@@ -118,10 +118,10 @@ export default async function SettingsPage({ searchParams }: PageProps) {
         >
           <div>
             <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-              The three-step intro
+              The four-step intro
             </p>
             <p className="text-xs mt-1.5 leading-relaxed max-w-sm" style={{ color: 'var(--text-tertiary)' }}>
-              Mind sweep, process to zero, work by context. Opens on your Inbox.
+              Connect AI, mind sweep, process to zero, work by context. Opens on your Inbox.
             </p>
           </div>
           <ShowIntroButton />

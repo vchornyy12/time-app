@@ -9,7 +9,7 @@ import { Logo } from '@/components/ui/Logo'
 const NAV_LINKS = [
   { href: '/guides/gtd', label: 'Guides' },
   { href: '/compare/todoist', label: 'Compare' },
-  { href: '/integrations/claude-chatgpt', label: 'Claude & ChatGPT' },
+  { href: '/integrations/claude-chatgpt', label: 'Connect AI' },
 ]
 
 const FOOTER_GROUPS = [
