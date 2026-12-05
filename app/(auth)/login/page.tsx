@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { Loader2, Eye, EyeOff } from 'lucide-react'
+import { Loader2, Eye, EyeOff, MailCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { safeInternalPath } from '@/lib/utils/safe-internal-path'
 
@@ -12,29 +12,71 @@ function nextPath() {
   return safeInternalPath(new URLSearchParams(window.location.search).get('next'), '/inbox')
 }
 
+// Set by /auth/callback and /auth/confirm when a link from an email could not sign the user in.
+const LINK_NOTICES: Record<string, string> = {
+  auth: 'That link could not sign you in on this device. If you just confirmed your email, it is confirmed: sign in below.',
+  confirm: 'This confirmation link has expired or was already used. Sign in below; if your email is not confirmed yet, we will send a new link.',
+}
+
 export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  )
+}
+
+function LoginForm() {
   const router = useRouter()
+  const linkError = useSearchParams().get('error')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [noticeDismissed, setNoticeDismissed] = useState(false)
+  const [unconfirmed, setUnconfirmed] = useState(false)
+  const [resend, setResend] = useState<'idle' | 'sending' | 'sent'>('idle')
+  const notice = !noticeDismissed && linkError ? LINK_NOTICES[linkError] : undefined
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
     setError(null)
+    setUnconfirmed(false)
+    setResend('idle')
 
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithPassword({ email, password })
 
-    if (error) {
+    if (error?.code === 'email_not_confirmed') {
+      setNoticeDismissed(true)
+      setUnconfirmed(true)
+      setLoading(false)
+    } else if (error) {
       setError(error.message)
       setLoading(false)
     } else {
       router.push(nextPath())
       router.refresh()
+    }
+  }
+
+  async function handleResend() {
+    setResend('sending')
+    setError(null)
+    const supabase = createClient()
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+    })
+    if (error) {
+      setError(error.message)
+      setResend('idle')
+    } else {
+      setResend('sent')
     }
   }
 
@@ -65,6 +107,29 @@ export default function LoginPage() {
         <h1 className="text-2xl font-semibold" style={{ color: 'var(--text-primary)' }}>Welcome back</h1>
         <p className="mt-1 text-sm" style={{ color: 'var(--text-tertiary)' }}>Sign in to your workspace</p>
       </div>
+
+      {notice && (
+        <div role="status" className="rounded-xl px-4 py-3 text-sm" style={{ background: 'var(--accent-muted)', border: '1px solid rgba(62,207,142,0.25)', color: 'var(--text-secondary)' }}>
+          {notice}
+        </div>
+      )}
+
+      {unconfirmed && (
+        <div role="alert" className="rounded-xl px-4 py-3 text-sm flex flex-col gap-2" style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', color: 'var(--text-secondary)' }}>
+          <p>Confirm your email first. Open the link we sent to <strong>{email}</strong>, then sign in.</p>
+          {resend === 'sent' ? (
+            <p className="flex items-center gap-2" style={{ color: 'var(--accent)' }}>
+              <MailCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+              New link sent. Check your inbox and spam folder.
+            </p>
+          ) : (
+            <button type="button" onClick={handleResend} disabled={resend === 'sending'} className="btn-glass self-start">
+              {resend === 'sending' && <Loader2 className="w-4 h-4 animate-spin" />}
+              Send the link again
+            </button>
+          )}
+        </div>
+      )}
 
       {error && (
         <div className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 text-sm text-red-300">

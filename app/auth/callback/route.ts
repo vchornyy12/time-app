@@ -2,9 +2,7 @@ import { saveGoogleIntegration } from '@/lib/google/integration'
 import { createClient } from '@/lib/supabase/server'
 import { safeInternalPath } from '@/lib/google/oauth-state'
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { TERMS_COOKIE, TERMS_VERSION, hasAcceptedTerms } from '@/lib/legal/terms'
-import { recordTermsAcceptance } from '@/lib/actions/consent'
+import { recordPendingTerms } from '@/lib/legal/record-pending-terms'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
@@ -16,14 +14,8 @@ export async function GET(request: Request) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (!error) {
-      // Accepted on /register just before leaving for Google or the email link.
-      const cookieStore = await cookies()
-      const signedUpUser = data.session?.user
-      if (signedUpUser && cookieStore.get(TERMS_COOKIE)?.value === TERMS_VERSION
-        && !hasAcceptedTerms(signedUpUser.app_metadata)) {
-        try { await recordTermsAcceptance(signedUpUser.id) } catch { /* the consent page asks again */ }
-        cookieStore.delete(TERMS_COOKIE)
-      }
+      // Accepted on /register just before leaving for Google.
+      await recordPendingTerms(data.session?.user)
 
       const providerRefreshToken = data?.session?.provider_refresh_token
       if (data.session && (providerRefreshToken || data.session.provider_token)) {
